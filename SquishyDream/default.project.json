@@ -1,0 +1,131 @@
+{
+  "name": "SquishyDream",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "AssetLibrary": {
+        "$path": "assets/AssetLibrary.rbxmx"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "ReplicatedFirst": {
+      "LoadingScreen": {
+        "$path": "src/first/LoadingScreen.client.luau"
+      }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 28,
+        "CameraMinZoomDistance": 6,
+        "CharacterWalkSpeed": 16,
+        "DevComputerMovementMode": "UserChoice",
+        "DevTouchMovementMode": "UserChoice"
+      },
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "Gravity": 196.2,
+        "StreamingEnabled": false
+      },
+      "Map": {
+        "$path": "assets/Map.rbxm"
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "ShadowMap",
+        "ClockTime": 17.4,
+        "GeographicLatitude": 35,
+        "Brightness": 2.2,
+        "Ambient": [
+          0.42,
+          0.33,
+          0.38
+        ],
+        "OutdoorAmbient": [
+          0.78,
+          0.66,
+          0.72
+        ],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.6,
+        "ShadowSoftness": 0.4,
+        "GlobalShadows": true
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.32,
+          "Offset": 0.18,
+          "Color": [
+            1.0,
+            0.84,
+            0.88
+          ],
+          "Decay": [
+            0.95,
+            0.62,
+            0.74
+          ],
+          "Glare": 0.25,
+          "Haze": 1.6
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.45,
+          "Size": 28,
+          "Threshold": 1.4
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.03,
+          "Contrast": 0.04,
+          "Saturation": 0.06,
+          "TintColor": [
+            1.0,
+            0.97,
+            0.97
+          ]
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.04,
+          "Spread": 0.7
+        }
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    },
+    "StarterGui": {
+      "$properties": {
+        "ResetPlayerGuiOnSpawn": false
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": true
+      }
+    }
+  }
+}
