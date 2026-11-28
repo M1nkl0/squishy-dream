@@ -734,10 +734,22 @@ for i = 1, 40 do
 end
 
 -- Paths -------------------------------------------------------------------------
+-- Shared layout. Shops sit well off the road; the games court is beside
+-- the plaza, not on the road the players walk.
+local SHOP_X = 176
+local SHOP_Z = { -220, -110, 0, 110, 220 }
+local GAMES_X, GAMES_Z = 64, -46
+
 local paths = folder("Paths", Map)
-pathStrip(paths, 0, -240, 0, 240, 16) -- the long road through the square
-pathStrip(paths, 0, -70, -62, -70, 10) -- road → café
-pathStrip(paths, 0, 70, 62, 70, 10) -- road → rewards
+pathStrip(paths, 0, -250, 0, 250, 14) -- the long road through the square
+pathStrip(paths, 0, -70, -58, -70, 9) -- road → café
+pathStrip(paths, 0, 70, 58, 70, 9) -- road → rewards
+pathStrip(paths, 14, GAMES_Z, GAMES_X - 22, GAMES_Z, 8) -- road → games court
+for _, z in SHOP_Z do
+	-- west doors face the road (+X); east doors face the road (-X)
+	pathStrip(paths, -14, z, -(SHOP_X - 30), z, 8)
+	pathStrip(paths, 14, z, SHOP_X - 30, z, 8)
+end
 
 -- Plaza -----------------------------------------------------------------------
 local plaza = folder("Plaza", Map)
@@ -810,39 +822,42 @@ do
 		end
 	end
 	marker(plaza, "MenuCameraTarget", at(0, 8, 0))
-	local kiosk = folder("MinigameKiosk", plaza)
-	P({ name = "KioskBase", size = Vector3.new(8, 4, 3), cf = at(0, 2.2, -30), color = C.lavender, parent = kiosk })
-	local board = P({ name = "KioskBoard", size = Vector3.new(7, 3.2, 0.3), cf = at(0, 5.2, -31.2), color = C.cream, parent = kiosk })
-	sign(kiosk, board, Enum.NormalId.Front, "Plaza games", rgb(120, 80, 170))
-	local mp = marker(kiosk, "Prompt", at(0, 3, -27))
-	prompt(mp, "MinigamePrompt", "Play", "Plaza games", 12)
 end
 
--- Sky climb around the fountain. The top part is named ObbyTop.
+-- Games court, east of the plaza and off the road. The climb rises here
+-- instead of wrapping the fountain, so the square stays walkable.
 local obby = folder("Obby", Map)
-P({ name = "ObbyStart", size = Vector3.new(8, 1, 8), cf = at(22, 1, 15), color = C.pink, parent = obby })
-local startSign = P({ name = "StartSign", size = Vector3.new(6, 2, 0.3), cf = at(22, 4, 15), color = C.cream, parent = obby })
-sign(obby, startSign, Enum.NormalId.Front, "Sky climb", C.pinkHot)
-for i = 1, 22 do
-	local a = i * 0.62
-	local radius = 16 + (i % 2) * 3
-	local y = 4 + i * 3.3
-	local x = math.cos(a) * radius
-	local z = 15 + math.sin(a) * radius
+local gx, gz = GAMES_X, GAMES_Z
+P({ name = "Court", size = Vector3.new(36, 0.15, 36), cf = at(gx, 0.08, gz), color = C.path, material = Enum.Material.Pavement, collide = false, parent = obby })
+P({ name = "ObbyStart", size = Vector3.new(7, 0.4, 7), cf = at(gx - 10, 0.35, gz + 8), color = C.pink, parent = obby })
+local startSign = P({ name = "StartSign", size = Vector3.new(6, 2, 0.3), cf = at(gx - 10, 3.2, gz + 8), color = C.cream, parent = obby })
+sign(obby, startSign, Enum.NormalId.Back, "Sky climb", C.pinkHot)
+for i = 1, 18 do
+	local a = i * 0.72
+	local radius = 8 + (i % 3)
+	local y = 1.5 + i * 3.15
+	local x = gx + math.cos(a) * radius
+	local z = gz + math.sin(a) * radius
 	local tint = (i % 2 == 0) and C.pinkSoft or C.white
-	P({ name = "ObbyStep", size = Vector3.new(7, 1, 7), cf = at(x, y, z), color = tint, parent = obby })
+	P({ name = "ObbyStep", size = Vector3.new(6, 0.8, 6), cf = at(x, y, z), color = tint, parent = obby })
 end
-local topY = 4 + 22 * 3.3 + 4
-P({ name = "ObbyTop", size = Vector3.new(12, 1.2, 12), cf = at(0, topY, 15), color = C.lemon, parent = obby })
-local topSign = P({ name = "TopSign", size = Vector3.new(8, 2, 0.3), cf = at(0, topY + 3, 15), color = C.cream, parent = obby })
+local topY = 1.5 + 18 * 3.15 + 3.2
+P({ name = "ObbyTop", size = Vector3.new(9, 0.8, 9), cf = at(gx, topY, gz), color = C.lemon, parent = obby })
+local topSign = P({ name = "TopSign", size = Vector3.new(7, 1.8, 0.3), cf = at(gx, topY + 2.4, gz), color = C.cream, parent = obby })
 sign(obby, topSign, Enum.NormalId.Front, "♡ +5 hearts, once", C.pinkHot)
+local kiosk = folder("MinigameKiosk", obby)
+P({ name = "KioskBase", size = Vector3.new(7, 3.2, 2.6), cf = at(gx, 1.7, gz + 22), color = C.lavender, parent = kiosk })
+local board = P({ name = "KioskBoard", size = Vector3.new(6, 2.6, 0.25), cf = at(gx, 4.2, gz + 23.4), color = C.cream, parent = kiosk })
+sign(kiosk, board, Enum.NormalId.Back, "Plaza games", rgb(120, 80, 170))
+local mp = marker(kiosk, "Prompt", at(gx, 2.4, gz + 20))
+prompt(mp, "MinigamePrompt", "Play", "Plaza games", 12)
 
 -- Torii & south stairs + spawn ---------------------------------------------------
 local entrance = folder("Entrance", Map)
 torii(entrance, 0, 0.2, 92, 1.1)
 -- raised viewpoint platform overlooking the clouds
-P({ name = "ViewStep", size = Vector3.new(16, 0.6, 1.6), cf = at(0, 0.3, 97.6), color = C.stone, material = Enum.Material.Slate, parent = entrance })
-P({ name = "ViewPlatform", size = Vector3.new(20, 1.2, 22), cf = at(0, 0.6, 109.4), color = C.stone, material = Enum.Material.Slate, parent = entrance })
+P({ name = "ViewStep", size = Vector3.new(8, 0.4, 6), cf = at(36, 0.25, 112), color = C.stone, material = Enum.Material.Slate, parent = entrance })
+P({ name = "ViewPlatform", size = Vector3.new(16, 0.5, 16), cf = at(40, 0.4, 124), color = C.stone, material = Enum.Material.Slate, parent = entrance })
 for i = 0, 4 do
 	P({ name = "Paver", size = Vector3.new(16, 0.1, 3.4), cf = at(0, 1.25, 101 + i * 4.2), color = rgb(240, 228, 222), material = Enum.Material.Pavement, collide = false, parent = entrance })
 end
@@ -893,28 +908,62 @@ wall(248, -330, 248, 330)
 
 -- Trees, bushes, lanterns ------------------------------------------------------------
 local nature = folder("Nature", Map)
-local treeSpots = {
-	{ -110, -112 }, { -78, -118 }, { 78, -118 }, { 110, -110 }, { -118, -70 }, { 118, -74 },
-	{ -118, -20 }, { 118, 24 }, { -112, 64 }, { 112, 82 }, { -84, 96 }, { 86, 100 },
-	{ -26, 100 }, { 26, 102 }, { -64, -30 }, { 66, -36 }, { -44, 24 }, { 46, 18 },
-	{ -96, 40 }, { 100, 46 }, { -40, -82 }, { 40, -84 },
-	{ 70, 92 }, { -64, 110 }, { 104, -38 }, { -104, 4 }, { 0, -121 },
-}
-for _, t in treeSpots do
-	sakuraTree(nature, t[1], 0, t[2], rr(0.9, 1.25))
+-- Anything inside a building, the road, the square or the games court is left clear.
+local function blocked(x: number, z: number): boolean
+	if math.abs(x) < 12 then
+		return true -- the road
+	end
+	if x * x + z * z < 46 * 46 then
+		return true -- plaza
+	end
+	if (x - GAMES_X) ^ 2 + (z - GAMES_Z) ^ 2 < 26 * 26 then
+		return true
+	end
+	if (x + 78) ^ 2 / (28 * 28) + (z + 70) ^ 2 / (24 * 24) < 1 then
+		return true -- café
+	end
+	if (x - 78) ^ 2 / (22 * 22) + (z - 70) ^ 2 / (20 * 20) < 1 then
+		return true -- rewards
+	end
+	for _, sz in SHOP_Z do
+		if math.abs(x + SHOP_X) < 42 and math.abs(z - sz) < 40 then
+			return true
+		end
+		if math.abs(x - SHOP_X) < 42 and math.abs(z - sz) < 40 then
+			return true
+		end
+	end
+	return false
 end
-for i = 1, 46 do
-	local a = rr(0, 6.28)
-	local r = rr(40, 120)
+-- Fill the open lawn, including the corners that used to sit empty.
+for i = 1, 28 do
+	local a = i / 28 * math.pi * 2
+	local r = 150 + (i % 3) * 28
 	local x, z = math.cos(a) * r, math.sin(a) * r
-	-- keep bushes off the main paths and building footprints
-	local onPath = (math.abs(x) < 9 and z > 30 and z < 95) or (math.abs(z) < 9 and math.abs(x) < 68) or (z < -55 and math.abs(x) < 64) or ((x + 38) ^ 2 + (z - 52) ^ 2 < 400) or ((x - 36) ^ 2 + (z - 50) ^ 2 < 360) or ((x + 52) ^ 2 + (z + 54) ^ 2 < 220) or ((x - 52) ^ 2 + (z + 52) ^ 2 < 200) or (x > 58 and x < 102 and z > -28 and z < 14) or (x < -58 and x > -104 and z > -22 and z < 36) or (x > 44 and x < 82 and z > 44 and z < 82)
-	if not onPath then
+	if math.abs(x) < 240 and math.abs(z) < 300 and not blocked(x, z) then
+		sakuraTree(nature, x, 0, z, 0.95 + (i % 4) * 0.08)
+	end
+end
+for _, gap in { -165, -55, 55, 165 } do
+	for _, side in { -1, 1 } do
+		local x = side * 108
+		if not blocked(x, gap) then
+			sakuraTree(nature, x, 0, gap, 1.05)
+		end
+	end
+end
+for i = 1, 36 do
+	local a = rr(0, 6.28)
+	local r = rr(52, 230)
+	local x, z = math.cos(a) * r, math.sin(a) * r
+	if math.abs(x) < 230 and math.abs(z) < 290 and not blocked(x, z) then
 		bush(nature, x, 0, z)
 	end
 end
-for _, sp in { { -7, 44 }, { 7, 44 }, { -7, 66 }, { 7, 66 }, { -40, -7 }, { -54, 7 }, { 42, -13 }, { 54, 1 }, { 30, 38 }, { -7, -46 }, { 7, -46 } } do
-	stoneLantern(nature, sp[1], 0, sp[2])
+for _, sp in { { -18, 48 }, { 18, 48 }, { -18, -48 }, { 18, -48 }, { -18, 130 }, { 18, 130 }, { -18, -130 }, { 18, -130 } } do
+	if not blocked(sp[1], sp[2]) then
+		stoneLantern(nature, sp[1], 0, sp[2])
+	end
 end
 
 ------------------------------------------------------------------------------
@@ -1362,10 +1411,9 @@ do
 			end
 		end
 	end
-	local rowZ = { -180, -90, 0, 90, 180 }
-	for i, z in rowZ do
-		placePlot(i, -150, z, 90)
-		placePlot(i + 5, 150, z, -90)
+	for i, z in SHOP_Z do
+		placePlot(i, -SHOP_X, z, 90)
+		placePlot(i + 5, SHOP_X, z, -90)
 	end
 	mainShop:Destroy()
 end
@@ -1561,6 +1609,53 @@ slide(gacha, 78, 70)
 ------------------------------------------------------------------------------
 -- write
 ------------------------------------------------------------------------------
+-- Only the ground, floors, walls and the sky-climb pads can bump the player
+-- or the camera. Foundations, posts, path stones and little props used to
+-- overlap those and trip people.
+local SOLID = {
+	Ground = true,
+	Floor = true,
+	Wall = true,
+	Wainscot = true,
+	Lintel = true,
+	ObbyStep = true,
+	ObbyStart = true,
+	ObbyTop = true,
+	BoundaryWall = true,
+}
+local FURNITURE = {
+	BenchTop = true,
+	DeskTop = true,
+	Counter = true,
+	CounterTop = true,
+	KioskBase = true,
+	FountainBasin = true,
+	BenchSeat = true,
+	TerraceChair = true,
+	Cushion = true,
+	ViewPlatform = true,
+}
+for _, d in Map:GetDescendants() do
+	if d:IsA("BasePart") then
+		if SOLID[d.Name] then
+			d.CanCollide = true
+			d.CanQuery = true
+		elseif FURNITURE[d.Name] then
+			d.CanCollide = true
+			d.CanQuery = false
+		else
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+end
+-- The top of the climb still has to notice the player.
+local obbyTop = Map:FindFirstChild("ObbyTop", true)
+if obbyTop and obbyTop:IsA("BasePart") then
+	obbyTop.CanTouch = true
+end
+
 local out = roblox.serializeModel({ Map })
 fs.writeFile("assets/Map.rbxm", out)
 print(string.format("Map written: %d parts, %d bytes", partCount, #out))

@@ -254,7 +254,8 @@ function Hud.createWorldLabels()
 	billboard(find({ "Gacha", "GiftMachine", "Prompt" }), "🎁 Daily Gift", T.pinkHot)
 	billboard(find({ "Gacha", "PremiumKiosk", "Prompt" }), "💎 Premium Packs", T.lavender)
 	billboard(find({ "Cafe", "SnackCounter", "PromptPoint" }), "🍡 Mochi & Tea", T.pink)
-	billboard(find({ "Plaza", "MinigameKiosk", "Prompt" }), "🎲 Games", T.lavender)
+	local games = map:FindFirstChild("MinigameKiosk", true)
+	billboard(games and games:FindFirstChild("Prompt", true), "🎲 Games", T.lavender)
 end
 
 -- tutorial -------------------------------------------------------------------------------------

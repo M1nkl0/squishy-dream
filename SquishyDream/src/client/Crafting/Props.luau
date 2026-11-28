@@ -511,30 +511,39 @@ end
 	Returns pieces with their model-space CFrames so they can follow the
 	turntable: { part, offset, angle }.
 ]]
-function Props.flash(parent: Instance, footprint: { any }, color: Color3, material: Enum.Material, y: number): { { part: BasePart, offset: CFrame, angle: number } }
+function Props.flash(parent: Instance, footprint: { any }, color: Color3, _material: Enum.Material, y: number): { { part: BasePart, offset: CFrame, angle: number } }
+	-- A thin skirt of excess silicone that squeezed out of the mold: it drapes
+	-- down the outside of the seam instead of sticking out as a row of blocks.
 	local list: { { part: BasePart, offset: CFrame, angle: number } } = {}
 	local n = #footprint
 	local rng = Random.new(11)
+	local flashColor = color:Lerp(Color3.fromRGB(255, 250, 252), 0.35)
 	for i, f in footprint do
 		local nxt = footprint[(i % n) + 1]
 		local prev = footprint[((i - 2) % n) + 1]
-		-- tangent from neighbours, arc length to fill the gap
 		local tangent = (nxt.point - prev.point)
 		tangent = Vector3.new(tangent.X, 0, tangent.Z)
 		tangent = tangent.Magnitude > 1e-4 and tangent.Unit or Vector3.new(-math.sin(f.angle), 0, math.cos(f.angle))
 		local arc = ((nxt.point - f.point).Magnitude + (f.point - prev.point).Magnitude) / 2
-		local width = 0.16 + rng:NextNumber() * 0.08
-		local thick = 0.05 + rng:NextNumber() * 0.03
-		local outward = f.normal
-		-- sit right on the edge: inner side touches the squishy surface
-		local center = f.point + outward * (width / 2 - 0.02)
-		center = Vector3.new(center.X, y, center.Z)
-		local offset = CFrame.fromMatrix(center, tangent, Vector3.yAxis, -outward) -- X along edge, Z inward/outward
+		local outward = Vector3.new(f.normal.X, 0, f.normal.Z)
+		outward = outward.Magnitude > 1e-4 and outward.Unit or Vector3.new(math.cos(f.angle), 0, math.sin(f.angle))
+		local drop = 0.16 + rng:NextNumber() * 0.07
+		local drape = (Vector3.yAxis * 0.72 - outward * 0.7).Unit
+		local center = f.point + outward * 0.035 - Vector3.yAxis * (drop * 0.42)
+		center = Vector3.new(center.X, y - drop * 0.15, center.Z)
+		local right = tangent
+		local back = right:Cross(drape)
+		if back.Magnitude < 1e-4 then
+			back = outward
+		end
+		back = back.Unit
+		local offset = CFrame.fromMatrix(center, right, drape, back)
 		local p = part(parent, {
 			Name = "Flash",
-			Size = Vector3.new(arc * 1.08, thick, width),
-			Color = color,
-			Material = material,
+			Size = Vector3.new(math.max(0.12, arc * 0.9), drop, 0.028),
+			Color = flashColor,
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 0.12,
 			CastShadow = false,
 		})
 		table.insert(list, { part = p :: BasePart, offset = offset, angle = f.angle :: number })

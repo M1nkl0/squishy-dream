@@ -1193,15 +1193,19 @@ local function stageTrim(myToken: number): boolean
 					cut += 1
 					local piece = cur.part
 					local from = piece.CFrame
+					local size0 = piece.Size
 					local out = (piece.Position - squishyCF().Position) * Vector3.new(1, 0, 1)
 					out = out.Magnitude > 0 and out.Unit or base.LookVector
 					Audio.play(tool.id == "scissors" and "CutScissors" or "CutKnife", 0.05, 1.1, 0.25)
 					task.spawn(function()
 						local t0 = os.clock()
-						while piece.Parent and os.clock() - t0 < 0.6 do
-							local a = (os.clock() - t0) / 0.6
-							piece.CFrame = (from + out * (0.6 * a) + Vector3.new(0, 0.25 * a - 1.4 * a * a, 0)) * CFrame.Angles(a * 2, 0, a * 1.5)
-							piece.Transparency = math.max(0, (a - 0.6) / 0.4)
+						while piece.Parent and os.clock() - t0 < 0.45 do
+							local a = (os.clock() - t0) / 0.45
+							local e = a * a
+							-- the knife shears the flap: it peels down and away, then thins out
+							piece.CFrame = from * CFrame.new(0, -0.22 * a, 0) + out * (0.28 * a) + Vector3.new(0, -0.35 * e, 0)
+							piece.Size = Vector3.new(size0.X * (1 - 0.15 * a), math.max(0.01, size0.Y * (1 - 0.85 * e)), size0.Z)
+							piece.Transparency = 0.12 + 0.88 * e
 							RunService.RenderStepped:Wait()
 						end
 						piece:Destroy()
