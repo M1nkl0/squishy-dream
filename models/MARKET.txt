@@ -1,6 +1,15 @@
-Marketplace squishies inserted into project.rbxl (ReplicatedStorage.MarketSquishies).
-LoadAsset is not allowed for these toolbox models from a local file, so they were inserted in Studio and the place file was saved.
-A later `rojo build -o project.rbxl` replaces that file and drops the inserted models. Build to a different filename, or insert them again.
+Marketplace / Creator Store notes for Squishy Dream
+
+Decision (current): keep project-owned Blender + Lune assets as the
+canonical art for squishies, tools, and nature. They share one palette,
+naming scheme (Role / Key / colour), and import path. Do not mix in
+unrelated Creator Store packs that break that cohesion.
+
+Historical Studio inserts (not wired through Rojo AssetLibrary):
+These free Creator Store models were once inserted into project.rbxl under
+ReplicatedStorage.MarketSquishies for comparison. LoadAsset is not allowed
+from a local file, so they only exist if re-inserted in Studio. A later
+`rojo build -o project.rbxl` replaces that place and drops them.
 
 bear        5212969463   Pink Bear
 strawberry  2885449720   Strawberry
@@ -9,5 +18,16 @@ seal        9859389063   Seal of Approval
 cat         13797950130  Kawaii Plush
 donut       5588378116   Donut
 
-The other custom molds are hidden from the shop, orders, and the collection book.
-Licence: free Creator Store models, used inside this place. Not original art.
+Licence note from earlier project use: free Creator Store models, used inside
+this place. Not original art. Always re-check each listing's current terms in
+Creator Store before using them again, and strip Scripts / LocalScripts /
+ModuleScripts from Toolbox models after insert.
+
+Manual sourcing checklist (if you later want Store fillers for plaza-only decor):
+1. Open the listing URL on create.roblox.com/store and confirm price + usage text.
+2. Prefer soft pastel / low-poly Japanese props that match sakura pink + wood.
+3. Skip combat / city / battlegrounds kits (wrong tone for a cozy workshop).
+4. Insert into a private test place first; delete unexpected scripts; check
+   triangle count, pivot, and mobile FPS before copying into this repo.
+5. Never replace gameplay-critical AssetLibrary molds/tools until Catalog
+   names, SquishyMaps, and Props.luau have been verified against the new mesh.

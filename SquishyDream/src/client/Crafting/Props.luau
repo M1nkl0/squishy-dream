@@ -432,8 +432,9 @@ function Props.cloth(parent: Instance, kind: string): Rig
 		add(r, "Pad", CFrame.new(0, 0, 0), { Shape = Enum.PartType.Ball, Size = Vector3.new(0.9, 0.35, 0.6), Color = Color3.fromRGB(230, 210, 255), Material = Enum.Material.SmoothPlastic })
 		add(r, "Grip", CFrame.new(0, 0.3, 0), { Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.35, 0.35), Color = Color3.fromRGB(255, 214, 120), Material = Enum.Material.SmoothPlastic })
 	else
-		add(r, "Pad", CFrame.new(0, 0, 0), { Shape = Enum.PartType.Ball, Size = Vector3.new(0.85, 0.22, 0.7), Color = Color3.fromRGB(255, 200, 220), Material = Enum.Material.SmoothPlastic })
-		add(r, "Fold", CFrame.new(0.1, 0.12, 0.05), { Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.18, 0.5), Color = Color3.fromRGB(255, 220, 232), Material = Enum.Material.SmoothPlastic })
+		add(r, "Pad", CFrame.new(0, 0, 0), { Shape = Enum.PartType.Ball, Size = Vector3.new(0.9, 0.22, 0.75), Color = Color3.fromRGB(255, 200, 220), Material = Enum.Material.SmoothPlastic })
+		add(r, "Fold", CFrame.new(0.12, 0.12, 0.05), { Shape = Enum.PartType.Ball, Size = Vector3.new(0.62, 0.18, 0.5), Color = Color3.fromRGB(255, 220, 232), Material = Enum.Material.SmoothPlastic })
+		add(r, "Tuck", CFrame.new(-0.14, 0.06, -0.04), { Shape = Enum.PartType.Ball, Size = Vector3.new(0.42, 0.14, 0.36), Color = Color3.fromRGB(255, 182, 208), Material = Enum.Material.SmoothPlastic })
 	end
 	return r
 end
