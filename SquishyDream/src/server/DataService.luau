@@ -7,9 +7,13 @@
 	  * Retries with backoff on every DataStore call.
 	  * A lightweight session lock (jobId + timestamp) stops two servers from
 	    overwriting each other when a player hops servers quickly.
+	  * Fresh locks are never stolen. After retries, load fails closed
+	    (canSave = false) so another live session keeps ownership.
 	  * If loading FAILS we never save for that player in this session
 	    (canSave = false) so a temporary blank profile can't overwrite real
 	    progress. The player is told their progress won't be saved this time.
+	  * Saves snapshot data before UpdateAsync and only clear dirty when that
+	    generation was the one written (mutations during a save stay dirty).
 	  * Saves happen on an interval, on leave and on shutdown (BindToClose).
 ]]
 
@@ -21,6 +25,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Catalog = require(Shared.Catalog)
 local Progress = require(Shared.Progress)
+local SessionLock = require(Shared.SessionLock)
 
 local DataService = {}
 
@@ -51,12 +56,16 @@ export type Profile = {
 	data: Data,
 	canSave: boolean,
 	dirty: boolean,
+	dirtyGen: number,
 	ready: boolean,
 	saving: boolean,
 	lockLost: boolean,
 }
 
 local LOCK_TIMEOUT = 150 -- seconds; locks older than this are considered stale
+local LOAD_LOCK_ATTEMPTS = 4
+local LOAD_LOCK_RETRY_WAIT = 5
+
 local store: DataStore? = nil
 local storeOk = pcall(function()
 	store = DataStoreService:GetDataStore(Config.DATASTORE_NAME)
@@ -210,12 +219,23 @@ local function notify(player: Player, text: string, kind: string?)
 	end
 end
 
+-- Studio JobId is empty; one stable id for this process so load and save agree.
+local studioJobId = "studio-" .. tostring(os.clock()) .. "-" .. tostring(math.random(1, 1_000_000_000))
+
+local function currentJobId(): string
+	if game.JobId ~= "" then
+		return game.JobId
+	end
+	return studioJobId
+end
+
 function DataService.load(player: Player): Profile
 	local profile: Profile = {
 		player = player,
 		data = defaultData(),
 		canSave = false,
 		dirty = false,
+		dirtyGen = 0,
 		ready = false,
 		saving = false,
 		lockLost = false,
@@ -230,20 +250,23 @@ function DataService.load(player: Player): Profile
 		return profile
 	end
 
-	local jobId = game.JobId ~= "" and game.JobId or ("studio-" .. tostring(os.clock()))
+	local jobId = currentJobId()
 	local loadedData: any = nil
 	local success = false
-	for attempt = 1, 4 do
-		local stolen = false
+	local blockedByLock = false
+	for _attempt = 1, LOAD_LOCK_ATTEMPTS do
+		local heldByOther = false
 		local ok, result = retry(3, function()
 			return (store :: DataStore):UpdateAsync(keyFor(player), function(old: any)
+				-- Callback may run more than once; reset the flag each time.
+				heldByOther = false
 				old = old or {}
 				local lock = old.__lock
-				if type(lock) == "table" and lock.job ~= jobId and type(lock.t) == "number" and os.time() - lock.t < LOCK_TIMEOUT and attempt < 4 then
-					stolen = true
-					return nil -- abort write, someone else holds it; we'll retry
+				if SessionLock.shouldAbortLoadClaim(lock, jobId, os.time(), LOCK_TIMEOUT) then
+					heldByOther = true
+					return nil -- abort write; another live session still owns this key
 				end
-				old.__lock = { job = jobId, t = os.time() }
+				old.__lock = SessionLock.makeLock(jobId, os.time())
 				return old
 			end)
 		end)
@@ -251,12 +274,13 @@ function DataService.load(player: Player): Profile
 			warn("[DataService] Load failed for", player.Name, result)
 			break
 		end
-		if not stolen then
+		if not heldByOther then
 			loadedData = result
 			success = true
 			break
 		end
-		task.wait(5) -- previous server is probably still saving
+		blockedByLock = true
+		task.wait(LOAD_LOCK_RETRY_WAIT) -- previous server is probably still saving
 		if not player.Parent then
 			break
 		end
@@ -271,7 +295,10 @@ function DataService.load(player: Player): Profile
 		profile.data = reconcile(loadedData)
 		profile.canSave = true
 	else
-		notify(player, "Couldn't load your saved progress. You can still play, but this visit won't be saved.", "warn")
+		local msg = if blockedByLock
+			then "Your progress is still open in another server. You can play, but this visit won't be saved."
+			else "Couldn't load your saved progress. You can still play, but this visit won't be saved."
+		notify(player, msg, "warn")
 	end
 	profile.ready = true
 	loadedEvent:Fire(player, profile)
@@ -290,6 +317,7 @@ function DataService.markDirty(player: Player)
 	local p = profiles[player]
 	if p then
 		p.dirty = true
+		p.dirtyGen += 1
 		changed:Fire(player)
 	end
 end
@@ -304,28 +332,33 @@ function DataService.save(player: Player, release: boolean?): boolean
 		task.wait(0.1)
 	end
 	p.saving = true
-	local jobId = game.JobId ~= "" and game.JobId or nil
-	local snapshot = table.clone(p.data) :: any
+	local jobId = currentJobId()
+	local savedGen = p.dirtyGen
+	local snapshot = SessionLock.snapshotData(p.data)
+	local wrote = false
 	local ok, err = retry(3, function()
 		return (store :: DataStore):UpdateAsync(keyFor(player), function(old: any)
+			-- Callback may run more than once; only the final accepted return counts.
+			wrote = false
 			old = old or {}
 			local lock = old.__lock
-			if jobId and type(lock) == "table" and lock.job ~= jobId and type(lock.t) == "number" and os.time() - lock.t < LOCK_TIMEOUT then
+			if SessionLock.shouldAbortSave(lock, jobId, os.time(), LOCK_TIMEOUT) then
 				p.lockLost = true
 				return nil -- another server owns this profile now; don't clobber it
 			end
-			local out = table.clone(snapshot)
-			out.__lock = if release then nil else { job = jobId or "studio", t = os.time() }
+			local out = snapshot
+			out.__lock = if release then nil else SessionLock.makeLock(jobId, os.time())
+			wrote = true
 			return out
 		end)
 	end)
 	p.saving = false
-	if ok then
+	if ok and SessionLock.shouldClearDirty(wrote, p.lockLost, savedGen, p.dirtyGen) then
 		p.dirty = false
-	else
+	elseif not ok then
 		warn("[DataService] Save failed for", player.Name, err)
 	end
-	return ok and not p.lockLost
+	return ok and wrote and not p.lockLost
 end
 
 function DataService.release(player: Player)

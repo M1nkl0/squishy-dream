@@ -75,14 +75,19 @@ compiled place; this folder is its source (Rojo layout).
 
 ## Models (custom, low-poly)
 All 25 squishy shapes and 16 tools/props are original low-poly models made with
-Blender (`..\models\`):
+Blender (repo-root `models/`; that folder is canonical — do not keep a second
+copy under `SquishyDream/models/`):
 
 * `sd_models.py` – the Blender script that builds every model. Open Blender →
-  Scripting tab → Python console and run:
-  `SD_OUT = r"C:\Users\Maksim\Desktop\roblox_game\models"; exec(open(SD_OUT + r"\sd_models.py").read())`
+  Scripting tab → Python console and run (set `SD_OUT` to your checkout’s
+  `models` folder):
+  `SD_OUT = r"<path-to-repo>/models"; exec(open(SD_OUT + r"/sd_models.py", encoding="utf-8").read())`
+  Or `blender --background --python sd_models.py` from that folder.
   It saves `SquishyDream_Models.blend`, `SD_Squishies.fbx`, `SD_Tools.fbx` and
   `SquishyMaps.luau` (exact face/topper/trim surface data – copy it to
-  `src/shared/` if you change a squishy's shape).
+  `SquishyDream/src/shared/` if you change a squishy's shape).
+* `sd_nature.py` – nature props FBX. Same `SD_OUT` pattern, or
+  `blender --background --python sd_nature.py`.
 * Each model = a colourable Body mesh + small Detail meshes (no built-in
   faces – the player adds one in the Decorate step). No textures, ~30,000 triangles for all 41 models together
   (squishies 324–2,020 each, tools 108–1,504).

@@ -6,8 +6,11 @@ smooth-shaded low-poly meshes, then saves a .blend and exports two FBX files
 for Roblox Studio's Import 3D.
 
 Run inside Blender (Scripting tab → Python console):
-    SD_OUT = r"C:\\path\\to\\roblox_game\\models"
-    exec(open(SD_OUT + r"\\sd_models.py").read())
+    SD_OUT = r"<path-to-repo>/models"
+    exec(open(SD_OUT + r"/sd_models.py", encoding="utf-8").read())
+
+Or from a shell (sets __file__ so SD_OUT is optional):
+    blender --background --python sd_models.py
 
 Conventions (Blender units = Roblox studs):
   * front of every model faces -Y (Blender "Front" view), +Z is up
@@ -1279,6 +1282,16 @@ def run(out_dir):
     return rep
 
 
+def _default_out_dir():
+    # blender --python sets __file__; exec(open(...)) callers should set SD_OUT.
+    if "__file__" in globals():
+        return os.path.dirname(os.path.abspath(__file__))
+    blend = getattr(bpy.data, "filepath", "") or ""
+    if blend:
+        return os.path.dirname(os.path.abspath(blend))
+    return os.path.join(os.getcwd(), "models_out")
+
+
 if __name__ == "__main__" or "SD_OUT" in globals():
-    _out = globals().get("SD_OUT") or os.path.join(os.path.dirname(bpy.data.filepath or os.getcwd()), "models_out")
+    _out = globals().get("SD_OUT") or _default_out_dir()
     run(_out)

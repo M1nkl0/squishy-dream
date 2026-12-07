@@ -1,9 +1,12 @@
 """Low-poly nature and craft tools for Squishy Dream.
 
 Built to match the faceted reference images: flat faces, hard edges,
-no textures. Run inside the open Blender:
+no textures. Run inside the open Blender (Scripting console):
 
-    exec(open(r"C:\\Users\\Maksim\\Desktop\\roblox_game\\models\\sd_nature.py").read())
+    SD_OUT = r"<path-to-repo>/models"
+    exec(open(SD_OUT + r"/sd_nature.py", encoding="utf-8").read())
+
+Or: blender --background --python sd_nature.py
 """
 import bpy
 import bmesh
@@ -11,7 +14,10 @@ import math
 import os
 from mathutils import Vector, Matrix
 
-OUT = r"C:\Users\Maksim\Desktop\roblox_game\models"
+# Prefer SD_OUT from the caller; otherwise the folder that contains this script.
+OUT = globals().get("SD_OUT") or (
+    os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+)
 
 
 def rgb(h):
@@ -203,9 +209,9 @@ def export_fbx():
 
 col = fresh("Nature")
 build(col)
-# reference images beside the models, as the visual target
-ref_dir = r"C:\Users\Maksim\Desktop\roblox_game\reference"
-for fname, loc in (
+# Optional reference images from <repo>/reference (skipped when missing).
+ref_dir = os.path.normpath(os.path.join(OUT, "..", "reference"))
+for fname, _loc in (
     ("sacura_tree_ref.png", (-4, -3, 1)),
     ("bonsai_tree_ref.png", (2, -3, 1)),
     ("bamboo_ref.png", (8, -3, 1)),

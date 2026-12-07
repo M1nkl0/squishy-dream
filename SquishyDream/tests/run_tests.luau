@@ -248,7 +248,43 @@ for _, mold in Catalog.Molds do
 end
 
 local Progress = load("Progress")
+local SessionLock = load("SessionLock")
 local Mini = load("MinigameRules")
+
+-- session lock / save snapshot rules ------------------------------------------
+local TIMEOUT = 150
+local now = 1_000_000
+check("nil lock is claimable", not SessionLock.shouldAbortLoadClaim(nil, "job-a", now, TIMEOUT))
+check("own lock is claimable", not SessionLock.shouldAbortLoadClaim({ job = "job-a", t = now }, "job-a", now, TIMEOUT))
+check("fresh other lock blocks claim", SessionLock.shouldAbortLoadClaim({ job = "job-b", t = now - 10 }, "job-a", now, TIMEOUT))
+check("stale other lock is claimable", not SessionLock.shouldAbortLoadClaim({ job = "job-b", t = now - TIMEOUT - 1 }, "job-a", now, TIMEOUT))
+-- Regression: a 4th load attempt must still refuse to steal a fresh lock.
+for attempt = 1, 4 do
+	local abort = SessionLock.shouldAbortLoadClaim({ job = "job-b", t = now - 1 }, "job-a", now, TIMEOUT)
+	check("attempt " .. attempt .. " never steals fresh lock", abort == true)
+end
+check("save aborts for foreign fresh lock", SessionLock.shouldAbortSave({ job = "job-b", t = now - 5 }, "job-a", now, TIMEOUT))
+check("save allows own lock", not SessionLock.shouldAbortSave({ job = "job-a", t = now - 5 }, "job-a", now, TIMEOUT))
+check("dirty clears only when gen matches write", SessionLock.shouldClearDirty(true, false, 3, 3))
+check("dirty kept when newer mutations landed", not SessionLock.shouldClearDirty(true, false, 3, 4))
+check("dirty kept when write aborted", not SessionLock.shouldClearDirty(false, false, 3, 3))
+check("dirty kept when lock lost", not SessionLock.shouldClearDirty(true, true, 3, 3))
+local live = {
+	coins = 10,
+	owned = { ["Molds:bear"] = true },
+	stats = { orders = 1 },
+	shelf = { { mold = "bear" } },
+	__lock = { job = "leak", t = 1 },
+}
+local snap = SessionLock.snapshotData(live)
+live.coins = 99
+live.owned["Molds:star"] = true
+live.stats.orders = 50
+live.shelf[1].mold = "changed"
+check("snapshot is deep for nested tables", snap.coins == 10 and snap.owned["Molds:bear"] == true and snap.owned["Molds:star"] == nil)
+check("snapshot nested stats isolated", snap.stats.orders == 1)
+check("snapshot nested shelf isolated", snap.shelf[1].mold == "bear")
+check("snapshot strips __lock", snap.__lock == nil)
 local streak, hearts = Progress.applyStreak(0, true)
 check("one perfect is not yet a heart", streak == 1 and hearts == 0)
 streak, hearts = Progress.applyStreak(4, true)

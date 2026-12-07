@@ -306,6 +306,8 @@ function MinigameService.action(player: Player, action: any, payload: any): { [s
 			return { ok = false, err = "That game isn't open this hour.", needChoice = true }
 		end
 		leaveRoom(player)
+		-- Drop any leftover solo/AI Guess Who state before hosting a table.
+		guesses[player] = nil
 		local code = makeCode()
 		local room: Room = { code = code, kind = kind, host = player, guest = nil, asks = 0, stake = 0 }
 		if kind == "guess" then
@@ -326,7 +328,6 @@ function MinigameService.action(player: Player, action: any, payload: any): { [s
 		end
 		rooms[code] = room
 		roomOf[player] = code
-		guesses[player] = nil
 		return { ok = true, code = code, kind = kind, board = room.board, puzzle = room.puzzle }
 	elseif action == "joinRoom" then
 		local code = type(payload.code) == "string" and string.upper(payload.code) or ""
