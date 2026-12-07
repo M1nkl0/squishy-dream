@@ -1,9 +1,16 @@
 Squishy Dream nature set
-Source: Blender 5.3 session, models/sd_nature.py, built beside the images in reference/.
-Look: flat faces, hard edges, no textures. Sakura is a brown trunk under separate pink blobs. Bonsai is a bent trunk with flat green pads. Bamboo is segmented stalks with thin leaf planes. The bush is one faceted green ball. The rock is a grey chunk with a green moss cap and a smaller twin. Craft tools (spoon, whisk, knife, scissors, handpress, cloth) were built in the same session.
+Source: Blender models/sd_nature.py + offline Part silhouettes from
+SquishyDream/tools/build_nature_library.luau.
+Look: stylized low-poly, soft pinks and greens, wood trunks, no textures.
+Sakura has a flared trunk, side branch, clustered canopy blobs, and optional
+petal chips in the Part library. Bush is layered clumps. Moss is chunked stone
+with tufted caps. Bonsai keeps a bent trunk with shaded canopy pads.
+
 Files: models/SD_Nature.fbx, models/SquishyDream_Nature.blend
 Licence: original, made for this game.
 Map templates: SquishyDream/assets/NatureLibrary.rbxm (sakura, bonsai, bamboo, bush, moss).
 Offline Part silhouettes: lune run tools/build_nature_library.luau
-Studio MeshPart path: import SD_Nature.fbx then models/process_import.lua (see SquishyDream/models/README_import.txt).
-Placement: lune run tools/build_map.luau clones templates into Map.Nature / plaza as sakura_1, moss_2, …
+Studio MeshPart path: import SD_Nature.fbx then models/process_import.lua
+  (see SquishyDream/models/README_import.txt).
+Placement: lune run tools/build_map.luau clones templates into Map.Nature /
+  plaza as sakura_1, moss_2, …

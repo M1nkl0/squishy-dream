@@ -361,10 +361,18 @@ def m_bear():
 
 @model("mochi", "squishy", 1.9)
 def m_mochi():
+    # Soft rice-cake: squat, gently dimpled on top, slightly wider than tall.
     body = Piece("Body", "body", "FFB8D6")
-    v = body.sphere((0, 0, 0.62), (1.0, 1.0, 0.64), seg=18, rings=10)
-    flatten_bottom(v, 0.16, 0.08)
-    return [body], {"eye_z": 0.72, "face_w": 1.5}
+    v = body.sphere((0, 0, 0.58), (1.02, 0.98, 0.58), seg=20, rings=12)
+    for vv in v:
+        # Soft top dimple (classic mochi) and a tiny side swell so it isn't a plain ellipsoid.
+        t = max(0.0, (vv.co.z - 0.45) / 0.5)
+        r2 = (vv.co.x * vv.co.x + vv.co.y * vv.co.y)
+        vv.co.z -= 0.1 * t * t * math.exp(-r2 * 2.2)
+        vv.co.x *= 1.0 + 0.04 * (1.0 - t)
+        vv.co.y *= 1.0 + 0.04 * (1.0 - t)
+    flatten_bottom(v, 0.14, 0.1)
+    return [body], {"eye_z": 0.68, "face_w": 1.45}
 
 
 @model("bean", "squishy", 1.9)
@@ -715,10 +723,20 @@ def m_butter():
 
 @model("gooball", "squishy", 1.9)
 def m_gooball():
+    # Squashy droplet: wider base, soft peak, faint surface ripple (still one Body mesh).
     body = Piece("Body", "ball", "FF4FA3")
-    v = body.sphere((0, 0, 0.88), (0.95, 0.95, 0.9), seg=20, rings=12)
-    flatten_bottom(v, 0.12, 0.1)
-    return [body], {"eye_z": 0.98, "face_w": 1.35}
+    v = body.sphere((0, 0, 0.82), (0.98, 0.96, 0.88), seg=22, rings=14)
+    for vv in v:
+        h = max(0.0, min(1.0, vv.co.z / 1.7))
+        # Settle into a goo puddle silhouette while keeping a round readable face zone.
+        widen = 1.08 - 0.18 * h
+        vv.co.x *= widen
+        vv.co.y *= widen
+        vv.co.z *= 0.92 + 0.14 * (1.0 - h)
+        a = math.atan2(vv.co.y, vv.co.x)
+        vv.co += Vector((math.cos(a), math.sin(a), 0)) * (0.03 * math.sin(3 * a + h * 4) * (1.0 - h))
+    flatten_bottom(v, 0.1, 0.12)
+    return [body], {"eye_z": 0.95, "face_w": 1.3}
 
 
 @model("banana", "squishy", 1.9)
@@ -984,13 +1002,17 @@ def t_coat():
 
 @model("cloth", "tool")
 def t_cloth():
+    # Soft folded polishing cloth: layered pads with gentle ripple, not a flat blob.
     pad = Piece("Part", "Pad", "FFC9DA")
-    v = pad.sphere((0, 0, 0), (0.44, 0.36, 0.11), seg=12, rings=6)
+    v = pad.sphere((0, 0, 0), (0.48, 0.38, 0.1), seg=14, rings=7)
     for vv in v:
-        vv.co.z += 0.04 * math.sin(vv.co.x * 7) * (1 if vv.co.z > 0 else 0.4)
+        vv.co.z += 0.05 * math.sin(vv.co.x * 6.5) * math.cos(vv.co.y * 5.0) * (1 if vv.co.z > 0 else 0.35)
+        vv.co.x *= 1.0 + 0.03 * math.sin(vv.co.y * 4)
     fold = Piece("Part", "Fold", "FFE0EA")
-    fold.sphere((0.08, 0.03, 0.12), (0.3, 0.26, 0.07), seg=10, rings=5)
-    return [pad, fold]
+    fold.sphere((0.1, 0.04, 0.11), (0.32, 0.26, 0.07), seg=12, rings=6)
+    tuck = Piece("Part", "Tuck", "FFB6D0")
+    tuck.sphere((-0.12, -0.06, 0.06), (0.22, 0.18, 0.05), seg=10, rings=5)
+    return [pad, fold, tuck]
 
 
 @model("silkbuffer", "tool")

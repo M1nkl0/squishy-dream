@@ -84,22 +84,38 @@ def empty(name, col, loc):
 def build(col):
     pink = "F7A8C4"
     pink_lt = "FFD0E0"
-    brown = "8A5A3A"
+    pink_deep = "EC8CB0"
+    brown = "7A4E34"
+    brown_lt = "946240"
     green = "7CBF4A"
     green_dk = "5E9A38"
+    green_lt = "96D262"
     grey = "C8C2B8"
     wood = "C4A574"
 
-    # sakura: trunk + separate faceted pink blobs
+    # sakura: flared trunk, side branch, clustered pink canopy
     root = empty("sakura_tree", col, (0, 0, 0))
-    flat_mesh("sakura_tree__Part__Trunk__%s__Wood" % brown, cyl(0.28, 2.4, (0, 0, 1.3), seg=6), brown, root, col)
+    flat_mesh("sakura_tree__Part__TrunkBase__%s__Wood" % brown, cyl(0.46, 0.42, (0, 0, 0.2), seg=6), brown, root, col)
+    flat_mesh("sakura_tree__Part__Trunk__%s__Wood" % brown, cyl(0.26, 2.05, (0, 0, 1.25), seg=6), brown, root, col)
+    flat_mesh(
+        "sakura_tree__Part__TrunkUpper__%s__Wood" % brown_lt,
+        cyl(0.2, 0.85, (0.08, -0.05, 2.55), Matrix.Rotation(math.radians(8), 4, "Y"), seg=6),
+        brown_lt, root, col,
+    )
+    flat_mesh(
+        "sakura_tree__Part__Branch__%s__Wood" % brown_lt,
+        cyl(0.11, 1.15, (-0.55, 0.2, 2.35), Matrix.Rotation(math.radians(55), 4, "Y") @ Matrix.Rotation(math.radians(20), 4, "Z"), seg=5),
+        brown_lt, root, col,
+    )
     blobs = [
-        ((0.0, 0.0, 3.5), (1.55, 1.4, 1.25), pink),
-        ((-1.15, 0.15, 2.7), (1.15, 1.05, 0.95), pink),
-        ((1.2, -0.1, 2.65), (1.2, 1.05, 0.9), pink_lt),
-        ((0.15, 0.9, 2.85), (1.05, 0.95, 0.85), pink),
-        ((-0.2, -0.95, 2.75), (1.0, 0.9, 0.8), pink_lt),
-        ((0.7, 0.35, 4.15), (0.85, 0.75, 0.65), pink),
+        ((0.05, 0.0, 3.55), (1.42, 1.28, 1.08), pink),
+        ((-1.05, 0.25, 2.95), (1.08, 0.98, 0.88), pink_deep),
+        ((1.15, -0.2, 2.9), (1.12, 1.0, 0.85), pink_lt),
+        ((0.2, 1.05, 3.05), (0.98, 0.88, 0.78), pink),
+        ((-0.25, -1.05, 2.95), (0.92, 0.85, 0.72), pink_lt),
+        ((0.75, 0.35, 4.2), (0.78, 0.7, 0.6), pink),
+        ((-0.7, -0.35, 4.05), (0.68, 0.62, 0.52), pink_deep),
+        ((-1.35, -0.55, 3.35), (0.7, 0.65, 0.58), pink),
     ]
     for i, (loc, sc, color) in enumerate(blobs):
         flat_mesh("sakura_tree__Part__Blob%d__%s__SmoothPlastic" % (i, color), ico(1, sc, loc), color, root, col)
@@ -138,16 +154,26 @@ def build(col):
                        Matrix.Rotation(math.radians(70), 4, "Y") @ Matrix.Rotation(ang, 4, "Z"), seg=3)
             flat_mesh("bamboo__Part__Leaf%d_%d__%s__SmoothPlastic" % (i, k, green), leaf, green, root, col)
 
-    # bush
+    # bush: layered clumps instead of one ball
     root = empty("bush", col, (18, 0, 0))
-    flat_mesh("bush__Part__Body__%s__SmoothPlastic" % green, ico(1, (1.1, 1.05, 0.85), (0, 0, 0.7)), green, root, col)
+    clumps = [
+        ((0.0, 0.0, 0.72), (0.92, 0.88, 0.72), green),
+        ((-0.7, 0.35, 0.55), (0.62, 0.6, 0.52), green_dk),
+        ((0.75, -0.25, 0.58), (0.65, 0.62, 0.55), green_lt),
+        ((0.15, 0.45, 1.15), (0.55, 0.52, 0.48), green),
+        ((-0.25, -0.55, 1.05), (0.52, 0.5, 0.45), green_dk),
+    ]
+    for i, (loc, sc, color) in enumerate(clumps):
+        flat_mesh("bush__Part__Clump%d__%s__SmoothPlastic" % (i, color), ico(1, sc, loc), color, root, col)
 
-    # moss rocks
+    # moss rocks: chunkier stone + tufted moss
     root = empty("rock", col, (22, 0, 0))
-    flat_mesh("rock__Part__Stone__%s__Slate" % grey, ico(1, (1.3, 0.9, 0.55), (0, 0, 0.4)), grey, root, col)
-    flat_mesh("rock__Part__Moss__%s__Grass" % green, ico(1, (1.05, 0.7, 0.28), (0.05, 0, 0.72)), green, root, col)
-    flat_mesh("rock__Part__StoneSmall__%s__Slate" % grey, ico(1, (0.55, 0.4, 0.28), (1.15, 0.35, 0.2)), grey, root, col)
-    flat_mesh("rock__Part__MossSmall__%s__Grass" % green, ico(1, (0.4, 0.28, 0.12), (1.15, 0.35, 0.38)), green, root, col)
+    flat_mesh("rock__Part__Stone__%s__Slate" % grey, ico(1, (1.22, 0.85, 0.52), (0, 0, 0.38)), grey, root, col)
+    flat_mesh("rock__Part__StoneChunk__%s__Slate" % grey, ico(1, (0.68, 0.55, 0.35), (-0.55, 0.35, 0.55)), grey, root, col)
+    flat_mesh("rock__Part__Moss__%s__Grass" % green, ico(1, (0.98, 0.62, 0.28), (0.1, 0.05, 0.78)), green, root, col)
+    flat_mesh("rock__Part__MossTuft__%s__Grass" % green_lt, ico(1, (0.48, 0.4, 0.18), (-0.45, 0.25, 0.95)), green_lt, root, col)
+    flat_mesh("rock__Part__StoneSmall__%s__Slate" % grey, ico(1, (0.52, 0.39, 0.26), (1.2, 0.4, 0.18)), grey, root, col)
+    flat_mesh("rock__Part__MossSmall__%s__Grass" % green, ico(1, (0.38, 0.28, 0.14), (1.2, 0.4, 0.4)), green, root, col)
 
     # simple craft tools, same flat language
     root = empty("spoon", col, (0, 6, 0))

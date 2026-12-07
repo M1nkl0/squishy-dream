@@ -4,6 +4,9 @@ Re-importing the models into Roblox Studio
 
 1. In Blender run the repo-root models/sd_models.py (see the main README) ->
    new SD_Squishies.fbx / SD_Tools.fbx in that models/ folder.
+   After geometry changes, also copy models/SquishyMaps.luau into
+   SquishyDream/src/shared/SquishyMaps.luau (the generator writes both when
+   run from models/). AssetLibrary.rbxmx only updates after this Studio import.
 2. Studio: open any place -> Home -> Import -> pick SD_Squishies.fbx.
    Settings: Insert Using Scene Position = on, Set Pivot to Scene Origin = on,
    File Geometry -> Scale Factor = 0.01. Click Import. Repeat for SD_Tools.fbx.

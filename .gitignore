@@ -4,3 +4,6 @@ project.rbxl.lock
 **/.DS_Store
 **/Thumbs.db
 SquishyDream/build/
+# Blender autosave backups next to .blend files
+*.blend1
+*.blend2
