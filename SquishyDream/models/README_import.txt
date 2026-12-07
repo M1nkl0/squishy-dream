@@ -2,7 +2,8 @@ Re-importing the models into Roblox Studio
 
 === Squishies & tools (only needed after editing sd_models.py) ===
 
-1. In Blender run sd_models.py (see the main README) -> new SD_Squishies.fbx / SD_Tools.fbx.
+1. In Blender run the repo-root models/sd_models.py (see the main README) ->
+   new SD_Squishies.fbx / SD_Tools.fbx in that models/ folder.
 2. Studio: open any place -> Home -> Import -> pick SD_Squishies.fbx.
    Settings: Insert Using Scene Position = on, Set Pivot to Scene Origin = on,
    File Geometry -> Scale Factor = 0.01. Click Import. Repeat for SD_Tools.fbx.
@@ -18,9 +19,9 @@ Re-importing the models into Roblox Studio
    SquishyDream/assets/AssetLibrary.rbxmx with it.
 6. Rebuild with Rojo (see main README).
 
-=== Nature props (models/sd_nature.py -> SD_Nature.fbx) ===
+=== Nature props (repo-root models/sd_nature.py -> SD_Nature.fbx) ===
 
-1. In Blender run models/sd_nature.py -> models/SD_Nature.fbx.
+1. In Blender run repo-root models/sd_nature.py -> models/SD_Nature.fbx.
 2. Studio Import SD_Nature.fbx with the same pivot settings, but Scale Factor = 1
    (nature props are already authored in stud-sized units). Rename the imported
    root to SD_Nature if Studio gave it another name.

@@ -6,8 +6,8 @@ bamboo, a moss-capped rock, and a rounded bush. No textures. Colours are
 separate meshes so Roblox can tint them.
 
 Run inside Blender 4.2+ (Scripting tab):
-    SD_OUT = r"C:\\Users\\Maksim\\Desktop\\roblox_game\\SquishyDream\\models"
-    exec(open(SD_OUT + r"\\nature_props.py").read())
+    SD_OUT = r"<path-to-repo>/SquishyDream/models"
+    exec(open(SD_OUT + r"/nature_props.py", encoding="utf-8").read())
 
 Or from a shell:
     blender --background --python nature_props.py
