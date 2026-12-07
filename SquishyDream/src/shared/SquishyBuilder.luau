@@ -278,12 +278,91 @@ local function paintBody(p: BasePart, color: Color3, material: Enum.Material, tr
 	p.CastShadow = true
 end
 
+local function worldBox(parts: { BasePart }): (Vector3, Vector3)
+	local mn = Vector3.new(math.huge, math.huge, math.huge)
+	local mx = Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, part in parts do
+		local cf = part.CFrame
+		local h = part.Size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local p = cf:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz))
+					mn = mn:Min(p)
+					mx = mx:Max(p)
+				end
+			end
+		end
+	end
+	return mn, mx
+end
+
+-- Opaque parts define the squishy. A part much larger than the median, other
+-- than the largest part itself, is a stray hitbox and is left out of the fit.
+local function partsToFit(parts: { BasePart }): { BasePart }
+	local opaque = {}
+	for _, part in parts do
+		if part.Transparency < 0.95 then
+			table.insert(opaque, part)
+		end
+	end
+	if #opaque == 0 then
+		return parts
+	end
+	local mags = {}
+	for _, part in opaque do
+		table.insert(mags, part.Size.Magnitude)
+	end
+	table.sort(mags)
+	local median = mags[math.ceil(#mags / 2)]
+	local biggest = mags[#mags]
+	local kept = {}
+	for _, part in opaque do
+		local mag = part.Size.Magnitude
+		local stray = mag > median * 4 and mag < biggest - 1e-3
+		if not stray then
+			table.insert(kept, part)
+		end
+	end
+	return if #kept > 0 then kept else opaque
+end
+
+-- Library and marketplace meshes arrive at arbitrary coordinates. Scale them
+-- to about the procedural bear and put the bottom centre on Root.
+local function seatOnPivot(parts: { BasePart }, fit: { BasePart }, target: number)
+	if #fit == 0 then
+		fit = parts
+	end
+	fit = partsToFit(fit)
+	local mn, mx = worldBox(fit)
+	local size = mx - mn
+	local largest = math.max(size.X, size.Y, size.Z)
+	local factor = if largest > 1e-4 then target / largest else 1
+	for _, part in parts do
+		part.Size *= factor
+		part.CFrame = CFrame.new(part.CFrame.Position * factor) * part.CFrame.Rotation
+		local fm = fileMesh(part)
+		if fm then
+			fm.Scale *= factor
+		end
+	end
+	mn, mx = worldBox(fit)
+	local mid = (mn + mx) * 0.5
+	local shift = Vector3.new(-mid.X, -mn.Y, -mid.Z)
+	for _, part in parts do
+		part.CFrame = part.CFrame + shift
+	end
+end
+
 local function buildFromLibrary(model: Model, src: Instance, spec: Spec, scale: number)
 	local material, transparency, reflectance = materialFor(spec)
 	local clone = src:Clone()
+	local parts = {}
+	local fit = {}
 	for _, d in clone:GetDescendants() do
 		if d:IsA("BasePart") then
 			quiet(d)
+			local startedClear = d.Transparency >= 0.95
 			local role = d:GetAttribute("Role") or "Detail"
 			if role == "Body" then
 				paintBody(d, spec.color, material, transparency, reflectance)
@@ -298,20 +377,21 @@ local function buildFromLibrary(model: Model, src: Instance, spec: Spec, scale: 
 					d.Transparency = 0
 				end
 			end
-			if scale ~= 1 then
-				d.Size *= scale
-				d.CFrame = CFrame.new(d.CFrame.Position * scale) * d.CFrame.Rotation
-				local fm = fileMesh(d)
-				if fm then
-					fm.Scale *= scale
-				end
-			end
 			d.Name = tostring(role)
 			d.Parent = model
-			record(model, d, d.CFrame)
+			table.insert(parts, d)
+			if not startedClear then
+				table.insert(fit, d)
+			end
 		end
 	end
 	clone:Destroy()
+	if #parts > 0 then
+		seatOnPivot(parts, fit, 1.8 * scale)
+		for _, d in parts do
+			record(model, d, d.CFrame)
+		end
+	end
 end
 
 local function buildProcedural(model: Model, spec: Spec, scale: number)
@@ -363,11 +443,32 @@ function SquishyBuilder.build(spec: Spec): Model
 
 	local scale = spec.scale or 1
 	local moldItem = Catalog.get("Molds", spec.mold)
-	local lib = library()
-	local src = (lib and moldItem and type(moldItem.lib) == "string") and lib:FindFirstChild(moldItem.lib :: string) or nil
+	local src = nil
+	local marketOnly = moldItem and (moldItem.market ~= nil or moldItem.hidden == true)
+	if marketOnly then
+		local ok, folder = pcall(function()
+			return game:GetService("ReplicatedStorage"):FindFirstChild("MarketSquishies")
+		end)
+		src = (ok and folder and moldItem) and folder:FindFirstChild(moldItem.id) or nil
+	else
+		local lib = library()
+		src = (lib and moldItem and type(moldItem.lib) == "string") and lib:FindFirstChild(moldItem.lib :: string) or nil
+	end
 	if src then
 		buildFromLibrary(model, src, spec, scale)
-		model:SetAttribute("Source", "library")
+		model:SetAttribute("Source", "marketplace")
+	elseif marketOnly then
+		local body = Instance.new("Part")
+		body.Name = "Body"
+		body.Shape = Enum.PartType.Ball
+		body.Size = Vector3.new(1.7, 1.6, 1.7) * scale
+		body:SetAttribute("Role", "Body")
+		quiet(body)
+		body.Parent = model
+		record(model, body, body.CFrame)
+		local material, transparency, reflectance = materialFor(spec)
+		paintBody(body, spec.color, material, transparency, reflectance)
+		model:SetAttribute("Source", "waiting")
 	else
 		buildProcedural(model, spec, scale)
 		model:SetAttribute("Source", "procedural")

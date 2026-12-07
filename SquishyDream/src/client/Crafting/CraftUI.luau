@@ -132,14 +132,26 @@ function CraftUI.build(order: any, onLeave: () -> ()): UI
 	local card = Kit.panel({
 		Name = "OrderCard",
 		Position = UDim2.new(0, 16, 0, 176),
-		Size = UDim2.fromOffset(260, 260),
+		Size = UDim2.fromOffset(280, 400),
 		BackgroundColor3 = T.cream,
 		Parent = gui,
 	})
-	Kit.text({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 26), Text = "Order for " .. tostring(order.npc), TextSize = 21, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.pinkHot, Parent = card })
-	Kit.text({ Position = UDim2.fromOffset(14, 38), Size = UDim2.new(1, -28, 0, 36), Text = "“" .. tostring(order.message) .. "”", TextSize = 13, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.textSoft, Parent = card })
-	local wishLabel = Kit.text({ Position = UDim2.fromOffset(14, 78), Size = UDim2.new(1, -28, 0, 132), Text = table.concat(wishLines(order), "\n"), TextSize = 14, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.text, Parent = card })
-	Kit.text({ Position = UDim2.fromOffset(14, 212), Size = UDim2.new(1, -28, 0, 40), Text = "Pays <b>" .. Kit.formatCoins(order.payment) .. " coins</b>\n<font size=\"12\">with every " .. STAR .. " wish followed</font>", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.lemonDeep, Parent = card })
+	Kit.text({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 32), Text = "Order for " .. tostring(order.npc), TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.pinkHot, Parent = card })
+	Kit.text({ Position = UDim2.fromOffset(14, 44), Size = UDim2.new(1, -28, 0, 56), Text = "“" .. tostring(order.message) .. "”", TextSize = 24, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.textSoft, Parent = card })
+	local wishScroll = Kit.new("ScrollingFrame", {
+		Name = "Wishes",
+		Position = UDim2.fromOffset(14, 108),
+		Size = UDim2.new(1, -28, 1, -188),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		ScrollBarImageColor3 = T.pink,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = card,
+	})
+	local wishLabel = Kit.text({ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = table.concat(wishLines(order), "\n"), TextSize = 24, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.text, Parent = wishScroll })
+	Kit.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -12), Size = UDim2.new(1, -28, 0, 56), Text = "Pays <b>" .. Kit.formatCoins(order.payment) .. " coins</b>\n<font size=\"24\">with every " .. STAR .. " wish followed</font>", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.lemonDeep, Parent = card })
 
 	-- picker (right) ----------------------------------------------------------------------
 	local picker = Kit.panel({
@@ -155,7 +167,7 @@ function CraftUI.build(order: any, onLeave: () -> ()): UI
 	local body = Kit.new("ScrollingFrame", {
 		Name = "Body",
 		Position = UDim2.fromOffset(10, 42),
-		Size = UDim2.new(1, -20, 1, -104),
+		Size = UDim2.new(1, -20, 1, -132),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
@@ -165,7 +177,7 @@ function CraftUI.build(order: any, onLeave: () -> ()): UI
 		Parent = picker,
 	}) :: ScrollingFrame
 	Kit.list(Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center).Parent = body
-	local info = Kit.text({ Name = "Info", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -8), Size = UDim2.new(1, -24, 0, 52), Text = "", TextSize = 13, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.textSoft, Parent = picker })
+	local info = Kit.text({ Name = "Info", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -8), Size = UDim2.new(1, -24, 0, 72), Text = "", TextSize = 24, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.textSoft, Parent = picker })
 
 	-- action row (bottom centre) ------------------------------------------------------------
 	local actionRow = Kit.new("Frame", {
@@ -374,15 +386,15 @@ end
 
 function CraftUI.section(ui: UI, title: string, order: number): Frame
 	local sec = Kit.new("Frame", { Name = title, Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order, Parent = ui.pickerBody })
-	Kit.text({ Size = UDim2.new(1, 0, 0, 22), Text = title, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.text, LayoutOrder = 0, Parent = sec })
+	Kit.text({ Size = UDim2.new(1, 0, 0, 32), Text = title, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.text, LayoutOrder = 0, Parent = sec })
 	Kit.list(Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Left).Parent = sec
 	local grid = Kit.new("Frame", { Name = "Grid", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1, Parent = sec })
-	Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(98, 58), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+	Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(150, 108), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
 	return grid
 end
 
 function CraftUI.note(ui: UI, text: string, order: number)
-	Kit.text({ Size = UDim2.new(1, -8, 0, 40), Text = text, TextSize = 13, FontFace = Kit.FontBody, TextColor3 = T.textSoft, LayoutOrder = order, Parent = ui.pickerBody })
+	Kit.text({ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = text, TextSize = 24, FontFace = Kit.FontBody, TextColor3 = T.textSoft, LayoutOrder = order, Parent = ui.pickerBody })
 end
 
 export type CardState = string -- "selected" | "available" | "locked" | "lockedSelected"
@@ -397,6 +409,7 @@ function CraftUI.card(grid: Frame, label: string, swatch: Color3?, state: CardSt
 		Text = "",
 		AutoButtonColor = false,
 		BackgroundColor3 = T.white,
+		ClipsDescendants = true,
 		LayoutOrder = order,
 		Parent = grid,
 	}) :: TextButton
@@ -404,12 +417,12 @@ function CraftUI.card(grid: Frame, label: string, swatch: Color3?, state: CardSt
 	local stroke = Kit.stroke(T.pinkSoft, 2)
 	stroke.Parent = b
 	if swatch then
-		local sw = Kit.new("Frame", { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = swatch, Parent = b })
-		Kit.corner(9).Parent = sw
+		local sw = Kit.new("Frame", { Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = swatch, Parent = b })
+		Kit.corner(10).Parent = sw
 		Kit.stroke(T.white, 2).Parent = sw
 	end
-	Kit.text({ Position = UDim2.fromOffset(4, 17), Size = UDim2.new(1, -8, 0, 24), Text = label .. (wished and (" " .. STAR) or ""), TextSize = 14, Parent = b })
-	local tagLabel = Kit.text({ Position = UDim2.new(0, 4, 1, -18), Size = UDim2.new(1, -8, 0, 16), Text = tag or "", TextSize = 11, FontFace = Kit.FontBold, TextColor3 = T.textSoft, Parent = b })
+	Kit.text({ Position = UDim2.fromOffset(6, 28), Size = UDim2.new(1, -12, 0, 48), Text = label .. (wished and (" " .. STAR) or ""), TextSize = 24, TextYAlignment = Enum.TextYAlignment.Top, Parent = b })
+	local tagLabel = Kit.text({ Position = UDim2.new(0, 6, 1, -32), Size = UDim2.new(1, -12, 0, 28), Text = tag or "", TextSize = 24, FontFace = Kit.FontBold, TextColor3 = T.textSoft, Parent = b })
 	local locked = state == "locked" or state == "lockedSelected"
 	if locked then
 		b.BackgroundColor3 = Color3.fromRGB(242, 238, 240)

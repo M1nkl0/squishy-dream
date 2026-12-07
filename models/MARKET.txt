@@ -1,0 +1,13 @@
+Marketplace squishies inserted into project.rbxl (ReplicatedStorage.MarketSquishies).
+LoadAsset is not allowed for these toolbox models from a local file, so they were inserted in Studio and the place file was saved.
+A later `rojo build -o project.rbxl` replaces that file and drops the inserted models. Build to a different filename, or insert them again.
+
+bear        5212969463   Pink Bear
+strawberry  2885449720   Strawberry
+bunny       119466817404308  Plush Bunny
+seal        9859389063   Seal of Approval
+cat         13797950130  Kawaii Plush
+donut       5588378116   Donut
+
+The other custom molds are hidden from the shop, orders, and the collection book.
+Licence: free Creator Store models, used inside this place. Not original art.

@@ -110,6 +110,36 @@ Catalog.Molds = ({
 	{ id = "teddy", name = "Teddy", price = 0, value = 20, premium = "PremiumMolds", lib = "teddy", faceless = true },
 } :: { any })
 
+-- Marketplace models replace the custom meshes. A mold with no free match
+-- stays in the data for old saves, but hidden so the shop, orders and
+-- previews never show the old mesh.
+local MARKET_IDS = {
+	bear = 5212969463,
+	strawberry = 2885449720,
+	bunny = 119466817404308,
+	seal = 9859389063,
+	cat = 13797950130,
+	donut = 5588378116,
+}
+local MARKET_NAMES = {
+	bear = "Pink Bear",
+	strawberry = "Strawberry",
+	bunny = "Plush Bunny",
+	seal = "Seal of Approval",
+	cat = "Kawaii Plush",
+	donut = "Donut",
+}
+for _, mold in Catalog.Molds do
+	local assetId = MARKET_IDS[mold.id]
+	if assetId then
+		mold.market = assetId
+		mold.name = MARKET_NAMES[mold.id] or mold.name
+		mold.hidden = false
+	else
+		mold.hidden = true
+	end
+end
+
 -- shell = look of the coating layer; fx = extra effect style; gloss = 0..1
 -- strength of the shiny highlights (glints) after polishing.
 Catalog.Coatings = ({
@@ -231,6 +261,16 @@ for _, cat in { "Colors", "Bases", "Textures", "Scents", "Molds", "Coatings", "F
 		map[item.id] = item
 	end
 	index[cat] = map
+end
+
+function Catalog.shop(category: string): { any }
+	local list = {}
+	for _, item in (Catalog :: any)[category] do
+		if item.hidden ~= true then
+			table.insert(list, item)
+		end
+	end
+	return list
 end
 
 function Catalog.get(category: string, id: any): any

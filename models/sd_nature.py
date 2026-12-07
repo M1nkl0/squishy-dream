@@ -1,0 +1,219 @@
+"""Low-poly nature and craft tools for Squishy Dream.
+
+Built to match the faceted reference images: flat faces, hard edges,
+no textures. Run inside the open Blender:
+
+    exec(open(r"C:\\Users\\Maksim\\Desktop\\roblox_game\\models\\sd_nature.py").read())
+"""
+import bpy
+import bmesh
+import math
+import os
+from mathutils import Vector, Matrix
+
+OUT = r"C:\Users\Maksim\Desktop\roblox_game\models"
+
+
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)) + (1,)
+
+
+def fresh(name):
+    if name in bpy.data.collections:
+        col = bpy.data.collections[name]
+        for ob in list(col.objects):
+            mesh = ob.data if ob.type == "MESH" else None
+            bpy.data.objects.remove(ob, do_unlink=True)
+            if mesh and mesh.users == 0:
+                bpy.data.meshes.remove(mesh)
+        return col
+    col = bpy.data.collections.new(name)
+    bpy.context.scene.collection.children.link(col)
+    return col
+
+
+def flat_mesh(name, bm, color, parent, col):
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new(name + "_m")
+    bm.to_mesh(mesh)
+    bm.free()
+    for poly in mesh.polygons:
+        poly.use_smooth = False
+    mat = bpy.data.materials.get(color) or bpy.data.materials.new(color)
+    mat.diffuse_color = rgb(color)
+    mesh.materials.append(mat)
+    ob = bpy.data.objects.new(name, mesh)
+    col.objects.link(ob)
+    ob.parent = parent
+    return ob
+
+
+def ico(subdiv, scale, loc=(0, 0, 0)):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
+    sx, sy, sz = scale
+    m = Matrix.Translation(Vector(loc)) @ Matrix.Diagonal((sx, sy, sz, 1))
+    bmesh.ops.transform(bm, verts=bm.verts, matrix=m)
+    return bm
+
+
+def cyl(radius, depth, loc, rot=None, seg=8):
+    bm = bmesh.new()
+    res = bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=radius, radius2=radius, depth=depth)
+    m = Matrix.Translation(Vector(loc))
+    if rot is not None:
+        m = m @ rot
+    bmesh.ops.transform(bm, verts=res["verts"], matrix=m)
+    return bm
+
+
+def empty(name, col, loc):
+    ob = bpy.data.objects.new(name, None)
+    ob.empty_display_size = 0.4
+    ob.location = loc
+    col.objects.link(ob)
+    return ob
+
+
+def build(col):
+    pink = "F7A8C4"
+    pink_lt = "FFD0E0"
+    brown = "8A5A3A"
+    green = "7CBF4A"
+    green_dk = "5E9A38"
+    grey = "C8C2B8"
+    wood = "C4A574"
+
+    # sakura: trunk + separate faceted pink blobs
+    root = empty("sakura_tree", col, (0, 0, 0))
+    flat_mesh("sakura_tree__Part__Trunk__%s__Wood" % brown, cyl(0.28, 2.4, (0, 0, 1.3), seg=6), brown, root, col)
+    blobs = [
+        ((0.0, 0.0, 3.5), (1.55, 1.4, 1.25), pink),
+        ((-1.15, 0.15, 2.7), (1.15, 1.05, 0.95), pink),
+        ((1.2, -0.1, 2.65), (1.2, 1.05, 0.9), pink_lt),
+        ((0.15, 0.9, 2.85), (1.05, 0.95, 0.85), pink),
+        ((-0.2, -0.95, 2.75), (1.0, 0.9, 0.8), pink_lt),
+        ((0.7, 0.35, 4.15), (0.85, 0.75, 0.65), pink),
+    ]
+    for i, (loc, sc, color) in enumerate(blobs):
+        flat_mesh("sakura_tree__Part__Blob%d__%s__SmoothPlastic" % (i, color), ico(1, sc, loc), color, root, col)
+
+    # bonsai: bent trunk, flat green pads
+    root = empty("bonsai", col, (6, 0, 0))
+    pts = [(0, 0, 0.15), (0.15, 0.05, 0.8), (0.45, 0, 1.6), (0.2, -0.1, 2.4), (-0.15, 0.05, 3.1)]
+    for i, (a, b, r) in enumerate(zip(pts, pts[1:], (0.22, 0.18, 0.14, 0.1))):
+        mid = tuple((a[k] + b[k]) * 0.5 for k in range(3))
+        direction = Vector(b) - Vector(a)
+        rot = direction.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        flat_mesh("bonsai__Part__Trunk%d__%s__Wood" % (i, brown), cyl(r, direction.length, mid, rot, seg=6), brown, root, col)
+    pads = [
+        ((0.15, 0.1, 1.7), (0.95, 0.85, 0.22)),
+        ((0.7, -0.15, 2.15), (0.8, 0.7, 0.18)),
+        ((-0.15, 0.2, 2.7), (1.05, 0.9, 0.2)),
+        ((0.35, -0.05, 3.25), (0.85, 0.75, 0.16)),
+        ((-0.35, -0.1, 3.55), (0.7, 0.6, 0.14)),
+    ]
+    for i, (loc, sc) in enumerate(pads):
+        flat_mesh("bonsai__Part__Pad%d__%s__SmoothPlastic" % (i, green), ico(1, sc, loc), green, root, col)
+
+    # bamboo clump
+    root = empty("bamboo", col, (12, 0, 0))
+    stalks = [(-0.35, 0, 0), (0.25, 0.15, 0), (0.05, -0.3, 0), (-0.1, 0.28, 0)]
+    heights = [4.2, 3.6, 3.1, 2.4]
+    for i, (x, y, z) in enumerate(stalks):
+        h = heights[i]
+        flat_mesh("bamboo__Part__Stalk%d__%s__SmoothPlastic" % (i, green), cyl(0.16, h, (x, y, h / 2), seg=6), green, root, col)
+        for k in range(1, 4):
+            band_z = h * k / 4
+            flat_mesh("bamboo__Part__Band%d_%d__%s__SmoothPlastic" % (i, k, green_dk), cyl(0.175, 0.06, (x, y, band_z), seg=6), green_dk, root, col)
+        for k in range(3):
+            ang = (i + k) * 1.3
+            leaf = cyl(0.02, 0.9, (x + math.cos(ang) * 0.45, y + math.sin(ang) * 0.45, h * 0.45 + k * 0.45),
+                       Matrix.Rotation(math.radians(70), 4, "Y") @ Matrix.Rotation(ang, 4, "Z"), seg=3)
+            flat_mesh("bamboo__Part__Leaf%d_%d__%s__SmoothPlastic" % (i, k, green), leaf, green, root, col)
+
+    # bush
+    root = empty("bush", col, (18, 0, 0))
+    flat_mesh("bush__Part__Body__%s__SmoothPlastic" % green, ico(1, (1.1, 1.05, 0.85), (0, 0, 0.7)), green, root, col)
+
+    # moss rocks
+    root = empty("rock", col, (22, 0, 0))
+    flat_mesh("rock__Part__Stone__%s__Slate" % grey, ico(1, (1.3, 0.9, 0.55), (0, 0, 0.4)), grey, root, col)
+    flat_mesh("rock__Part__Moss__%s__Grass" % green, ico(1, (1.05, 0.7, 0.28), (0.05, 0, 0.72)), green, root, col)
+    flat_mesh("rock__Part__StoneSmall__%s__Slate" % grey, ico(1, (0.55, 0.4, 0.28), (1.15, 0.35, 0.2)), grey, root, col)
+    flat_mesh("rock__Part__MossSmall__%s__Grass" % green, ico(1, (0.4, 0.28, 0.12), (1.15, 0.35, 0.38)), green, root, col)
+
+    # simple craft tools, same flat language
+    root = empty("spoon", col, (0, 6, 0))
+    flat_mesh("spoon__Part__Handle__%s__Wood" % wood, cyl(0.06, 1.3, (0, 0, 0.7), seg=6), wood, root, col)
+    flat_mesh("spoon__Part__Bowl__%s__Wood" % wood, ico(1, (0.22, 0.16, 0.08), (0, 0, 1.4)), wood, root, col)
+
+    root = empty("whisk", col, (3, 6, 0))
+    flat_mesh("whisk__Part__Handle__%s__Metal" % "D6DAE3", cyl(0.05, 1.1, (0, 0, 0.6), seg=6), "D6DAE3", root, col)
+    for i in range(5):
+        ang = i / 5 * math.pi
+        wire = cyl(0.015, 0.7, (math.cos(ang) * 0.08, math.sin(ang) * 0.08, 1.35), Matrix.Rotation(0.4, 4, "X"), seg=4)
+        flat_mesh("whisk__Part__Wire%d__%s__Metal" % (i, "D6DAE3"), wire, "D6DAE3", root, col)
+
+    root = empty("knife", col, (6, 6, 0))
+    flat_mesh("knife__Part__Handle__%s__SmoothPlastic" % pink, cyl(0.05, 0.55, (0, 0, 0.3), seg=6), pink, root, col)
+    flat_mesh("knife__Part__Blade__%s__Metal" % "E8E8EE", cyl(0.012, 0.7, (0, 0, 0.95), Matrix.Rotation(math.pi / 2, 4, "Y"), seg=3), "E8E8EE", root, col)
+
+    root = empty("scissors", col, (9, 6, 0))
+    flat_mesh("scissors__Part__Handle__%s__SmoothPlastic" % pink, cyl(0.08, 0.08, (0, 0, 0.2), seg=8), pink, root, col)
+    flat_mesh("scissors__Part__BladeA__%s__Metal" % "E8E8EE", cyl(0.012, 0.55, (0.08, 0, 0.55), Matrix.Rotation(0.3, 4, "Y"), seg=3), "E8E8EE", root, col)
+    flat_mesh("scissors__Part__BladeB__%s__Metal" % "E8E8EE", cyl(0.012, 0.55, (-0.08, 0, 0.55), Matrix.Rotation(-0.3, 4, "Y"), seg=3), "E8E8EE", root, col)
+
+    root = empty("handpress", col, (12, 6, 0))
+    flat_mesh("handpress__Part__Base__%s__Wood" % wood, cyl(0.35, 0.12, (0, 0, 0.1), seg=8), wood, root, col)
+    flat_mesh("handpress__Part__Post__%s__Metal" % "D6DAE3", cyl(0.06, 0.9, (0, 0, 0.55), seg=6), "D6DAE3", root, col)
+    flat_mesh("handpress__Part__Head__%s__SmoothPlastic" % pink, cyl(0.28, 0.16, (0, 0, 1.05), seg=8), pink, root, col)
+
+    root = empty("cloth", col, (15, 6, 0))
+    flat_mesh("cloth__Part__Fold__%s__Fabric" % "FFF6EC", ico(1, (0.35, 0.28, 0.08), (0, 0, 0.08)), "FFF6EC", root, col)
+
+
+def export_fbx():
+    col = bpy.data.collections["Nature"]
+    os.makedirs(OUT, exist_ok=True)
+    for ob in bpy.context.scene.objects:
+        ob.select_set(False)
+    for ob in col.objects:
+        ob.select_set(True)
+        for ch in ob.children_recursive:
+            ch.select_set(True)
+    path = os.path.join(OUT, "SD_Nature.fbx")
+    bpy.ops.export_scene.fbx(
+        filepath=path,
+        use_selection=True,
+        object_types={"EMPTY", "MESH"},
+        apply_unit_scale=True,
+        axis_forward="-Z",
+        axis_up="Y",
+        mesh_smooth_type="OFF",
+        use_mesh_modifiers=False,
+        add_leaf_bones=False,
+        bake_anim=False,
+    )
+    print("exported", path)
+    blend = os.path.join(OUT, "SquishyDream_Nature.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)
+    print("saved", blend)
+
+
+col = fresh("Nature")
+build(col)
+# reference images beside the models, as the visual target
+ref_dir = r"C:\Users\Maksim\Desktop\roblox_game\reference"
+for fname, loc in (
+    ("sacura_tree_ref.png", (-4, -3, 1)),
+    ("bonsai_tree_ref.png", (2, -3, 1)),
+    ("bamboo_ref.png", (8, -3, 1)),
+    ("moss_rock_ref.png", (18, -3, 0.4)),
+):
+    img_path = os.path.join(ref_dir, fname)
+    if os.path.exists(img_path):
+        img = bpy.data.images.load(img_path, check_existing=True)
+        print("reference", fname, img.size[:])
+export_fbx()
+print("nature objects", len(col.objects))

@@ -267,22 +267,23 @@ check("shelf spec kept", spec ~= nil and spec.mold == "bear")
 check("junk shelf spec dropped", Progress.sanitizeSpec({ mold = "nope" }) == nil)
 
 local board = Mini.makeBoard(RandomShim.new(3))
-check("guess who board has 8", #board == 8)
+check("guess who board has 24", #board == 24)
+check("phone board has 16", #Mini.makeBoard(RandomShim.new(3), 16) == 16)
 local answer, left = Mini.ask(board, 1, "animal")
-check("guess who answers", answer ~= nil and #left >= 1 and #left < 8 or #left == 8)
+check("guess who answers", answer ~= nil and #left >= 1)
 local puzzle, solution = Mini.makeSudoku(RandomShim.new(5))
 check("sudoku solution accepted", Mini.sudokuSolved(puzzle, solution))
 local broken = { { 1, 1, 1, 1 }, { 2, 2, 2, 2 }, { 3, 3, 3, 3 }, { 4, 4, 4, 4 } }
 check("bad sudoku rejected", not Mini.sudokuSolved(puzzle, broken))
-local holes = 0
-for r = 1, 4 do
-	for c = 1, 4 do
-		if puzzle[r][c] == 0 then
-			holes += 1
+local givens = 0
+for r = 1, 6 do
+	for c = 1, 6 do
+		if puzzle[r][c] ~= 0 then
+			givens += 1
 		end
 	end
 end
-check("sudoku hides 8 cells", holes == 8)
+check("sudoku gives 15 numbers", givens == 15)
 
 local first = Rules.generate(RandomShim.new(1), starter, 1, 1, nil, true)
 check("first order is Hana's bear", first.npc == "Hana" and first.mold == "bear" and first.color == "sakura" and first.face == "happy")

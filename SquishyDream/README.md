@@ -15,6 +15,7 @@ compiled place; this folder is its source (Rojo layout).
 |---|---|
 | Map (generated from map.jpg) | Workspace › Map (Plots.Plot1–Plot10 each have Workbench, PCDesk, PlayerShelf; Café and Rewards sit by the plaza) |
 | Squishy & tool models (custom low-poly, made in Blender) | ReplicatedStorage › AssetLibrary › Squishies / Tools |
+| Nature props (sakura, bonsai, bamboo, bush, moss) | ReplicatedStorage › NatureLibrary; scattered on Workspace › Map › Nature as sakura_1, moss_2, … |
 | Server logic | ServerScriptService › Server (Main, DataService, OrderService, ShopService, MonetizationService, CafeService, RemoteGuard) |
 | Shared data/rules | ReplicatedStorage › Shared (Config, Catalog, OrderRules, SquishyBuilder, SquishyMaps, Sounds, Assets, Net) |
 | Client | StarterPlayer › StarterPlayerScripts › Client (Crafting, UI, Camera, Café, Graphics, Audio…) |
@@ -97,8 +98,10 @@ Blender (`..\models\`):
 ## Rebuilding from source (optional)
 Install Rojo 7.6+ and Lune 0.10+, then from this folder:
 ```
-lune run tools/build_map.luau        # regenerates assets/Map.rbxm
-lune run tests/run_tests.luau         # offline rule tests
+lune run tools/build_nature_library.luau  # Part silhouettes → assets/NatureLibrary.rbxm
+lune run tools/build_map.luau             # regenerates assets/Map.rbxm (clones NatureLibrary)
+lune run tests/run_tests.luau             # offline rule tests
 rojo build default.project.json -o ../project.rbxl
 ```
+Nature MeshPart import from `models/SD_Nature.fbx` is documented in `models/README_import.txt`.
 Or `rojo serve` + the Rojo Studio plugin for live editing.

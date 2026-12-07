@@ -6,6 +6,8 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net"))
 local Catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Catalog"))
@@ -18,7 +20,7 @@ local State = require(script.Parent.Parent.State)
 local T = Kit.Theme
 local MinigameUI = {}
 
-local win = Window.new("MinigameUI", "Plaza games", Vector2.new(720, 560), T.lavender)
+local win = Window.new("MinigameUI", "Plaza games", Vector2.new(860, 700), T.lavender)
 local body = win.body
 local statusLabel = Kit.text({ Size = UDim2.new(1, 0, 0, 48), Text = "", TextSize = 16, FontFace = Kit.FontBody, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = body })
 local menu = Kit.new("Frame", { Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = body })
@@ -26,11 +28,39 @@ local play = Kit.new("Frame", { Position = UDim2.fromOffset(0, 52), Size = UDim2
 Kit.list(Enum.FillDirection.Vertical, 8).Parent = menu
 
 local board: { any } = {}
-local asksLeft = 5
+local faceUp: { [number]: boolean } = {}
+local asksLeft = 3
 local puzzle: { { number } }? = nil
 local attempt: { { number } }? = nil
 local friendCode = ""
 local role = ""
+local selectedR, selectedC = 1, 1
+local undoStack: { { number } } = {}
+local keyConn: RBXScriptConnection? = nil
+
+local function cardCount(): number
+	local cam = Workspace.CurrentCamera
+	local width = cam and cam.ViewportSize.X or 1280
+	return width < 800 and 16 or 24
+end
+
+local function resetFaces()
+	faceUp = {}
+	for i = 1, #board do
+		faceUp[i] = true
+	end
+end
+
+local function blankSix(): { { number } }
+	return {
+		{ 0, 0, 0, 0, 0, 0 },
+		{ 0, 0, 0, 0, 0, 0 },
+		{ 0, 0, 0, 0, 0, 0 },
+		{ 0, 0, 0, 0, 0, 0 },
+		{ 0, 0, 0, 0, 0, 0 },
+		{ 0, 0, 0, 0, 0, 0 },
+	}
+end
 
 local function clear(frame: Instance)
 	for _, c in frame:GetChildren() do
@@ -44,6 +74,10 @@ local function showMenu()
 	menu.Visible = true
 	play.Visible = false
 	clear(play)
+	if keyConn then
+		keyConn:Disconnect()
+		keyConn = nil
+	end
 end
 
 local function clock(seconds: number): string
@@ -87,43 +121,48 @@ local function renderGuess(hostPicking: boolean)
 	clear(play)
 	menu.Visible = false
 	play.Visible = true
-	Kit.list(Enum.FillDirection.Vertical, 6).Parent = play
-	local title = hostPicking and "Hide a squishy. Your friend will guess." or ("Questions left: " .. tostring(asksLeft))
-	Kit.text({ Size = UDim2.new(1, 0, 0, 28), Text = title .. (friendCode ~= "" and ("   code " .. friendCode) or ""), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = play })
-	if not hostPicking then
-		local row = 0
-		for _, q in Rules.QUESTIONS do
-			row += 1
-			local id = q.id
-			button(play, q.label, T.sky, row, function()
-				local r = Net.call("MinigameAction", "ask", { question = id })
-				if r.ok then
-					asksLeft = r.asksLeft or asksLeft
-					State.toast((r.answer and "Yes!" or "No.") .. "  " .. tostring(#(r.left or {})) .. " still possible")
-					renderGuess(false)
-				else
-					State.toast(r.err or "Couldn't ask.", "warn")
-				end
-			end)
-		end
+	if next(faceUp) == nil then
+		resetFaces()
 	end
-	local grid = Kit.new("Frame", { Size = UDim2.new(1, 0, 0, 220), BackgroundTransparency = 1, LayoutOrder = 20, Parent = play })
-	local layout = Kit.list(Enum.FillDirection.Horizontal, 6)
-	layout.Wraps = true
-	layout.Parent = grid
+	local title = hostPicking and "Pick the card your friend has to find." or ("Questions left: " .. tostring(asksLeft))
+	Kit.text({
+		Size = UDim2.new(1, -150, 0, 36),
+		Text = title .. (friendCode ~= "" and ("   code " .. friendCode) or ""),
+		TextSize = 24,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = play,
+	})
+	local secret = Kit.panel({ Position = UDim2.new(1, -140, 0, 0), Size = UDim2.fromOffset(132, 72), Radius = 16, Parent = play })
+	Kit.text({ Size = UDim2.fromScale(1, 1), Text = hostPicking and "You hide one" or "Secret", TextSize = 24, Parent = secret })
+	local cols = #board > 16 and 6 or 4
+	local grid = Kit.new("Frame", { Position = UDim2.fromOffset(0, 84), Size = UDim2.new(1, 0, 0, cols == 6 and 300 or 320), BackgroundTransparency = 1, Parent = play })
+	local layout = Kit.new("UIGridLayout", {
+		CellSize = UDim2.fromOffset(cols == 6 and 120 or 150, 68),
+		CellPadding = UDim2.fromOffset(8, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = grid,
+	})
+	local _ = layout
 	for index, suspect in board do
+		local up = hostPicking or faceUp[index] ~= false
 		local mold = Catalog.get("Molds", suspect.mold)
 		local color = Catalog.get("Colors", suspect.color)
-		local label = (mold and mold.name or suspect.mold) .. "\n" .. (color and color.name or "")
+		local label = up and ((mold and mold.name or suspect.mold) .. "\n" .. (color and color.name or "")) or ""
 		local swatch = color and Color3.fromRGB(color.rgb[1], color.rgb[2], color.rgb[3]) or T.pink
-		Kit.button({ Size = UDim2.fromOffset(150, 64), Text = label, TextSize = 14, BackgroundColor3 = swatch, Parent = grid }, function()
+		Kit.button({
+			Size = UDim2.fromOffset(120, 64),
+			Text = label,
+			TextSize = 24,
+			BackgroundColor3 = up and swatch or Color3.fromRGB(214, 186, 196),
+			LayoutOrder = index,
+			Parent = grid,
+		}, function()
+			if not up then
+				return
+			end
 			if hostPicking then
 				local r = Net.call("MinigameAction", "setSecret", { index = index })
-				if r.ok then
-					State.toast("Hidden. Hand your friend the questions.")
-				else
-					State.toast(r.err or "Couldn't hide it.", "warn")
-				end
+				State.toast(r.ok and "Hidden. Hand your friend the questions." or (r.err or "Couldn't hide it."), r.ok and "good" or "warn")
 			else
 				local r = Net.call("MinigameAction", "guess", { index = index })
 				if r.ok then
@@ -135,46 +174,154 @@ local function renderGuess(hostPicking: boolean)
 			end
 		end)
 	end
+	if not hostPicking then
+		local questions = Kit.new("Frame", { Position = UDim2.new(0, 0, 1, -64), Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = play })
+		Kit.list(Enum.FillDirection.Horizontal, 8).Parent = questions
+		for _, q in Rules.QUESTIONS do
+			local id = q.id
+			Kit.button({ Size = UDim2.fromOffset(230, 52), Text = q.label, TextSize = 24, BackgroundColor3 = T.sky, Parent = questions }, function()
+				local r = Net.call("MinigameAction", "ask", { question = id })
+				if r.ok then
+					asksLeft = r.asksLeft or asksLeft
+					local still = {}
+					for _, idx in r.left or {} do
+						still[idx] = true
+					end
+					for i = 1, #board do
+						if not still[i] then
+							faceUp[i] = false
+						end
+					end
+					State.toast((r.answer and "Yes — those stay up." or "No — those flip down."))
+					renderGuess(false)
+				else
+					State.toast(r.err or "Couldn't ask.", "warn")
+				end
+			end)
+		end
+	end
+end
+
+local function sameBox(r1: number, c1: number, r2: number, c2: number): boolean
+	return math.floor((r1 - 1) / 2) == math.floor((r2 - 1) / 2) and math.floor((c1 - 1) / 3) == math.floor((c2 - 1) / 3)
 end
 
 local function renderSudoku()
 	clear(play)
 	menu.Visible = false
 	play.Visible = true
-	Kit.text({ Size = UDim2.new(1, 0, 0, 24), Text = "Fill every row, column and 2×2 box with 1–4." .. (friendCode ~= "" and ("  code " .. friendCode) or ""), TextSize = 16, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, Parent = play })
+	if keyConn then
+		keyConn:Disconnect()
+		keyConn = nil
+	end
+	Kit.text({
+		Size = UDim2.new(1, 0, 0, 32),
+		Text = "Each row, column and 2×3 box uses 1–6 once." .. (friendCode ~= "" and ("  code " .. friendCode) or ""),
+		TextSize = 24,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = play,
+	})
 	if not puzzle or not attempt then
 		return
 	end
-	for r = 1, 4 do
-		for c = 1, 4 do
+	local grid = Kit.new("Frame", { Position = UDim2.fromOffset(8, 40), Size = UDim2.fromOffset(360, 360), BackgroundColor3 = T.creamDeep, Parent = play })
+	Kit.corner(12).Parent = grid
+	local function put(r: number, c: number, n: number)
+		local given = puzzle[r][c]
+		if given ~= 0 then
+			return
+		end
+		local prev = attempt[r][c]
+		table.insert(undoStack, { r, c, prev })
+		local res = Net.call("MinigameAction", "setCell", { r = r, c = c, n = n })
+		if res.ok then
+			attempt[r][c] = n
+			renderSudoku()
+		end
+	end
+	for r = 1, 6 do
+		for c = 1, 6 do
 			local given = puzzle[r][c]
 			local value = given ~= 0 and given or attempt[r][c]
-			local text = value == 0 and "" or tostring(value)
+			local merged = {}
+			for rr = 1, 6 do
+				merged[rr] = {}
+				for cc = 1, 6 do
+					merged[rr][cc] = puzzle[rr][cc] ~= 0 and puzzle[rr][cc] or attempt[rr][cc]
+				end
+			end
+			local bad = value ~= 0 and Rules.sudokuConflict(merged, r, c)
+			local lit = r == selectedR or c == selectedC or sameBox(r, c, selectedR, selectedC)
+			local bg = T.white
+			if given ~= 0 then
+				bg = T.pinkSoft
+			elseif bad then
+				bg = Color3.fromRGB(240, 140, 150)
+			elseif r == selectedR and c == selectedC then
+				bg = T.lemon
+			elseif lit then
+				bg = Color3.fromRGB(255, 236, 214)
+			end
 			Kit.button({
-				Position = UDim2.fromOffset((c - 1) * 78, 36 + (r - 1) * 64),
-				Size = UDim2.fromOffset(70, 56),
-				Text = text,
+				Position = UDim2.fromOffset((c - 1) * 58 + 6, (r - 1) * 58 + 6),
+				Size = UDim2.fromOffset(52, 52),
+				Text = value == 0 and "" or tostring(value),
 				TextSize = 28,
-				BackgroundColor3 = given ~= 0 and T.pinkSoft or T.white,
-				Parent = play,
+				TextColor3 = given ~= 0 and T.text or Color3.fromRGB(70, 110, 170),
+				BackgroundColor3 = bg,
+				StrokeColor = Color3.fromRGB(90, 60, 70),
+				Radius = 8,
+				Parent = grid,
 			}, function()
-				if given ~= 0 then
-					return
-				end
-				local nextN = (attempt :: { { number } })[r][c] % 4 + 1
-				local res = Net.call("MinigameAction", "setCell", { r = r, c = c, n = nextN })
-				if res.ok then
-					(attempt :: { { number } })[r][c] = nextN
-					renderSudoku()
-				end
+				selectedR, selectedC = r, c
+				renderSudoku()
 			end)
 		end
 	end
-	Kit.button({ Position = UDim2.fromOffset(340, 80), Size = UDim2.fromOffset(200, 48), Text = "Check", TextSize = 20, BackgroundColor3 = T.mint, Parent = play }, function()
+	local keys = Kit.new("Frame", { Position = UDim2.fromOffset(384, 40), Size = UDim2.fromOffset(420, 280), BackgroundTransparency = 1, Parent = play })
+	Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(120, 52), CellPadding = UDim2.fromOffset(10, 10), Parent = keys })
+	for n = 1, 6 do
+		local digit = n
+		Kit.button({ Text = tostring(digit), TextSize = 32, BackgroundColor3 = T.pink, Parent = keys }, function()
+			put(selectedR, selectedC, digit)
+		end)
+	end
+	Kit.button({ Text = "Erase", TextSize = 28, BackgroundColor3 = T.lavender, Parent = keys }, function()
+		put(selectedR, selectedC, 0)
+	end)
+	Kit.button({ Text = "Undo", TextSize = 28, BackgroundColor3 = T.sky, Parent = keys }, function()
+		local last = undoStack[#undoStack]
+		if not last then
+			return
+		end
+		table.remove(undoStack)
+		local res = Net.call("MinigameAction", "setCell", { r = last[1], c = last[2], n = last[3] })
+		if res.ok and attempt then
+			attempt[last[1]][last[2]] = last[3]
+			renderSudoku()
+		end
+	end)
+	Kit.button({ Text = "Check", TextSize = 28, BackgroundColor3 = T.mint, Parent = keys }, function()
 		local r = Net.call("MinigameAction", "checkSudoku")
 		State.toast(r.solved and "Solved ♡" or "Not yet — a row, column or box repeats.")
 	end)
-	Kit.button({ Position = UDim2.fromOffset(340, 140), Size = UDim2.fromOffset(200, 48), Text = "Back", TextSize = 20, BackgroundColor3 = T.lavender, Parent = play }, showMenu)
+	keyConn = UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or not play.Visible then
+			return
+		end
+		local key = input.KeyCode
+		local digit = nil
+		if key.Value >= Enum.KeyCode.One.Value and key.Value <= Enum.KeyCode.Six.Value then
+			digit = key.Value - Enum.KeyCode.One.Value + 1
+		elseif key.Value >= Enum.KeyCode.KeypadOne.Value and key.Value <= Enum.KeyCode.KeypadSix.Value then
+			digit = key.Value - Enum.KeyCode.KeypadOne.Value + 1
+		elseif key == Enum.KeyCode.Backspace or key == Enum.KeyCode.Delete or key == Enum.KeyCode.Zero then
+			digit = 0
+		end
+		if digit ~= nil then
+			put(selectedR, selectedC, digit)
+		end
+	end)
 end
 
 local function buildMenu()
@@ -189,7 +336,7 @@ local function buildMenu()
 		button(holder, "Play", T.pink, 1, function()
 			if id == "obby" then
 				if ensureChoice("obby") or (State.data.minigame and State.data.minigame.id == "obby") then
-					State.toast(State.data.obbyClaimed and "You already took the 5 hearts from the sky." or "The climb wraps around the fountain. Touch the top.")
+					State.toast(State.data.obbyClaimed and "You already took the 5 hearts from the sky." or "The sky climb is beside the road. Jump the pink pads and touch the top.")
 				end
 				return
 			end
@@ -197,12 +344,13 @@ local function buildMenu()
 				return
 			end
 			if id == "guess" then
-				local r = Net.call("MinigameAction", "startGuess", { stake = false })
+				local r = Net.call("MinigameAction", "startGuess", { stake = false, count = cardCount() })
 				if r.ok then
 					board = r.board or {}
-					asksLeft = r.asksLeft or 5
+					asksLeft = r.asksLeft or 3
 					friendCode = ""
 					role = "ai"
+					resetFaces()
 					renderGuess(false)
 				else
 					State.toast(r.err or "Couldn't start.", "warn")
@@ -226,11 +374,12 @@ local function buildMenu()
 		if not ensureChoice("guess") and not (State.data.minigame and State.data.minigame.id == "guess") then
 			return
 		end
-		local r = Net.call("MinigameAction", "startGuess", { stake = true })
+		local r = Net.call("MinigameAction", "startGuess", { stake = true, count = cardCount() })
 		if r.ok then
 			board = r.board or {}
-			asksLeft = 5
+			asksLeft = 3
 			friendCode = ""
+			resetFaces()
 			renderGuess(false)
 		else
 			State.toast(r.err or "Couldn't start.", "warn")
@@ -250,11 +399,12 @@ local function buildMenu()
 		role = "host"
 		if r.kind == "sudoku" then
 			puzzle = r.puzzle
-			attempt = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } }
+			attempt = r.attempt or blankSix()
 			renderSudoku()
 		else
 			board = r.board or {}
-			asksLeft = 5
+			asksLeft = 3
+			resetFaces()
 			renderGuess(true)
 		end
 		State.toast("Code " .. friendCode .. " — your friend types it at the kiosk.")
@@ -282,11 +432,12 @@ local function buildMenu()
 		role = "guest"
 		if r.kind == "sudoku" then
 			puzzle = r.puzzle
-			attempt = r.attempt or { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } }
+			attempt = r.attempt or blankSix()
 			renderSudoku()
 		else
 			board = r.board or {}
-			asksLeft = 5
+			asksLeft = 3
+			resetFaces()
 			renderGuess(false)
 		end
 	end)

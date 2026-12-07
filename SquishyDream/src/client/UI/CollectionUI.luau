@@ -49,7 +49,8 @@ function CollectionUI.refresh()
 	local streak = s.perfectStreak or 0
 	local collected = 0
 	local book = s.collection or {}
-	for _, mold in Catalog.Molds do
+	local molds = Catalog.shop("Molds")
+	for _, mold in molds do
 		if book[mold.id] then
 			collected += 1
 		end
@@ -60,7 +61,7 @@ function CollectionUI.refresh()
 		streak % Config.PERFECTS_PER_HEART,
 		Config.PERFECTS_PER_HEART,
 		collected,
-		#Catalog.Molds,
+		#molds,
 		Config.COLLECTION_COINS,
 		Config.SHELF_HEART_COST,
 		Config.SHELF_SLOTS
@@ -72,7 +73,7 @@ function CollectionUI.refresh()
 			child:Destroy()
 		end
 	end
-	for i, mold in Catalog.Molds do
+	for i, mold in molds do
 		row(10 + i, mold.name, book[mold.id] == true)
 	end
 end

@@ -183,4 +183,80 @@ DataService.start()
 MonetizationService.start()
 CafeService.start()
 MinigameService.start()
+
+-- Two road lanes. Standing on one raises WalkSpeed and eases the character
+-- along that lane: west lane toward -Z, east lane toward +Z.
+do
+	local RunService = game:GetService("RunService")
+	local BASE = 16
+	local BOOST = 30
+	local riding: { [Player]: number } = {}
+	local function characterOf(hit: Instance): (Player?, Humanoid?)
+		local model = hit:FindFirstAncestorOfClass("Model")
+		local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+		local player = humanoid and Players:GetPlayerFromCharacter(model)
+		if player and humanoid then
+			return player, humanoid
+		end
+		return nil, nil
+	end
+	local function hookPad(pad: BasePart)
+		local dir = pad:GetAttribute("LaneZ")
+		if type(dir) ~= "number" or dir == 0 then
+			dir = 1
+		end
+		pad.Touched:Connect(function(hit)
+			local player, humanoid = characterOf(hit)
+			if not player or not humanoid then
+				return
+			end
+			riding[player] = dir
+			humanoid.WalkSpeed = BOOST
+		end)
+		pad.TouchEnded:Connect(function(hit)
+			local player, humanoid = characterOf(hit)
+			if not player or not humanoid then
+				return
+			end
+			task.delay(0.15, function()
+				if not player.Parent or not humanoid.Parent then
+					riding[player] = nil
+					return
+				end
+				local root = humanoid.Parent:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") then
+					local localPos = pad.CFrame:PointToObjectSpace(root.Position)
+					local half = pad.Size / 2
+					if math.abs(localPos.X) <= half.X + 1 and math.abs(localPos.Z) <= half.Z + 1 and localPos.Y < 8 then
+						return
+					end
+				end
+				if riding[player] == dir then
+					riding[player] = nil
+					humanoid.WalkSpeed = BASE
+				end
+			end)
+		end)
+	end
+	local pads = workspace:WaitForChild("Map"):WaitForChild("Boosts")
+	for _, d in pads:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "BoostPad" then
+			hookPad(d)
+		end
+	end
+	RunService.Heartbeat:Connect(function()
+		for player, dir in riding do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+				humanoid.WalkSpeed = BOOST
+				humanoid:Move(Vector3.new(0, 0, dir > 0 and 1 or -1), false)
+			else
+				riding[player] = nil
+			end
+		end
+	end)
+end
+
 print("[SquishyDream] server ready")

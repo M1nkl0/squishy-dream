@@ -1,16 +1,6 @@
-# Compiled place and old backups. Rebuild with Rojo from SquishyDream/.
-*.rbxl
-*.rbxlx
+# Studio lock files and local build output.
 *.rbxl.lock
 project.rbxl.lock
-backup/
-
-# Blender sources and interchange meshes (regenerate from sd_models.py)
-*.blend
-*.fbx
-*.blend1
-
-# Local tooling
 **/.DS_Store
 **/Thumbs.db
 SquishyDream/build/

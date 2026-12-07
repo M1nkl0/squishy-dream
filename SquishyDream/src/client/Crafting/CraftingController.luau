@@ -949,7 +949,7 @@ local function stageMold(myToken: number): boolean
 		end)
 	end
 	renderPicker("Molds", {
-		{ title = "Shapes", cat = "Molds", items = Catalog.Molds, wished = order.mold, get = function()
+		{ title = "Shapes", cat = "Molds", items = Catalog.shop("Molds"), wished = order.mold, get = function()
 			return choice.mold
 		end, set = function(id)
 			choice.mold = id
@@ -1201,7 +1201,7 @@ local function stageTrim(myToken: number): boolean
 						local t0 = os.clock()
 						while piece.Parent and os.clock() - t0 < 0.45 do
 							local a = (os.clock() - t0) / 0.45
-							local e = a * a
+							local e = 1 - (1 - a) * (1 - a)
 							-- the knife shears the flap: it peels down and away, then thins out
 							piece.CFrame = from * CFrame.new(0, -0.22 * a, 0) + out * (0.28 * a) + Vector3.new(0, -0.35 * e, 0)
 							piece.Size = Vector3.new(size0.X * (1 - 0.15 * a), math.max(0.01, size0.Y * (1 - 0.85 * e)), size0.Z)

@@ -121,7 +121,7 @@ function CameraController.toThirdPerson(duration: number?)
 	restoreCharacters()
 	if pose and c.CameraType == Enum.CameraType.Scriptable then
 		mode = "Transition"
-		local total = duration or 1.0
+		local total = math.max(duration or 1.0, 1.6)
 		-- arc over the character's head instead of passing through it
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?

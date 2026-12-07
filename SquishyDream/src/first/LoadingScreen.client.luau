@@ -350,14 +350,15 @@ task.delay(0.7, function()
 end)
 
 local closing = false
-local function play(showTutorial: boolean)
+local function play(_showTutorial: boolean)
 	if closing then
 		return
 	end
 	closing = true
-	if showTutorial then
-		player:SetAttribute("SD_ShowTutorial", true)
-	end
+	-- Tutorial overlay is disabled for now. The welcome button still closes the menu.
+	-- if _showTutorial then
+	-- 	player:SetAttribute("SD_ShowTutorial", true)
+	-- end
 	if orbitConn then
 		orbitConn:Disconnect()
 		orbitConn = nil
@@ -377,5 +378,6 @@ menuButton("BtnSetting", { 157, 892, 517, 131 }, "Setting", Color3.fromRGB(201, 
 	player:SetAttribute("SD_OpenSettings", (player:GetAttribute("SD_OpenSettings") or 0) + 1)
 end)
 menuButton("BtnTutorial", { 158, 1064, 516, 130 }, "Tutorial", Color3.fromRGB(255, 236, 170), Color3.fromRGB(232, 170, 70), Color3.fromRGB(240, 186, 80), function()
-	play(true)
+	-- play(true)
+	play(false)
 end)

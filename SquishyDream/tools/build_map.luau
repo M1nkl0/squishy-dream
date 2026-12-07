@@ -15,7 +15,11 @@
 	  Map.Gacha.PremiumKiosk.Prompt (ProximityPrompt "PremiumPrompt")
 	  Map.Cafe.Seller, Map.Cafe.DonationJar, Map.Cafe.DonorBoard
 	  Map.Plaza.MenuCameraTarget, Map.Plaza.MinigameKiosk
-	  Map.Obby.ObbyTop
+	Map.Obby.ObbyTop
+
+	The file this script writes is only a grass pad plus Plot1 (SpawnPoint at
+	the origin). Roads, the other shops, café, rewards, minigames, plants and
+	the shop interior decorations are saved under assets/map_library/.
 ]]
 
 local fs = require("@lune/fs")
@@ -96,8 +100,6 @@ local C = {
 	leaf = rgb(120, 180, 110),
 	lanternGlow = rgb(255, 214, 160),
 }
-local SAKURA = { rgb(255, 183, 206), rgb(250, 168, 196), rgb(255, 202, 222), rgb(244, 156, 188), rgb(255, 214, 230) }
-
 ------------------------------------------------------------------------------
 -- helpers
 ------------------------------------------------------------------------------
@@ -197,11 +199,11 @@ local function light(parent, color, range, brightness, kind)
 	return l
 end
 
-local function sign(parent, part, face, text, textColor, bg, font)
+local function sign(parent, part, face, text, textColor, bg, font, maxSize)
 	local g = Instance.new("SurfaceGui")
 	g.Face = face
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = 40
+	g.PixelsPerStud = 80
 	g.LightInfluence = 0.3
 	g.Parent = part
 	local t = Instance.new("TextLabel")
@@ -214,9 +216,13 @@ local function sign(parent, part, face, text, textColor, bg, font)
 	t.TextScaled = true
 	t.FontFace = font or FREDOKA
 	t.TextColor3 = textColor or C.pinkHot
-	t.TextStrokeTransparency = 0.6
-	t.TextStrokeColor3 = C.white
+	t.TextStrokeTransparency = 0.4
+	t.TextStrokeColor3 = C.cream
 	t.Parent = g
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MinTextSize = 24
+	cap.MaxTextSize = maxSize or 96
+	cap.Parent = t
 	return g
 end
 
@@ -241,88 +247,57 @@ end
 ------------------------------------------------------------------------------
 -- reusable props
 ------------------------------------------------------------------------------
-local function sakuraTree(parent, x, y, z, scale)
-	local s = scale or 1
-	local m = folder("SakuraTree", parent)
-	local h = 9 * s
-	local cf, size = vcyl(x, y + h / 2, z, 1.6 * s, h)
-	P({ name = "Trunk", size = size, cf = cf, shape = "Cylinder", color = C.woodDark, material = Enum.Material.Wood, parent = m })
-	-- two angled branches
-	for i = 1, 2 do
-		local ang = (i == 1) and 35 or -40
-		local yaw = rr(0, 360)
-		local bcf = CFrame.new(x, y + h * 0.8, z) * CFrame.Angles(0, deg(yaw), 0) * CFrame.Angles(0, 0, deg(90 + ang)) * CFrame.new(2.2 * s, 0, 0)
-		P({ name = "Branch", size = Vector3.new(4.5 * s, 0.9 * s, 0.9 * s), cf = bcf, shape = "Cylinder", color = C.woodDark, material = Enum.Material.Wood, collide = false, parent = m })
-	end
-	local blobs = math.floor(12 + 4 * s)
-	local canopy = nil
-	local blossoms = {}
-	for i = 1, blobs do
-		local a = rr(0, math.pi * 2)
-		local r = rr(0, 5.5 * s)
-		local d = rr(5, 9) * s
-		local b = P({
-			name = "Blossom",
-			size = Vector3.new(d, d * rr(0.75, 0.95), d),
-			cf = at(x + math.cos(a) * r, y + h + rr(-1.5, 3.5) * s, z + math.sin(a) * r),
-			shape = "Ball",
-			color = SAKURA[1 + (i % #SAKURA)],
-			material = Enum.Material.SmoothPlastic,
-			collide = false,
-			shadow = false,
-			parent = m,
-		})
-		canopy = canopy or b
-		table.insert(blossoms, b)
-	end
-	-- Low graphics mode hides the inner ~40% of each canopy (mostly covered
-	-- by the outer blossoms anyway) to cut triangles on weak phones.
-	local cx, cy, cz = 0, 0, 0
-	for _, b in blossoms do
-		cx += b.CFrame.Position.X
-		cy += b.CFrame.Position.Y
-		cz += b.CFrame.Position.Z
-	end
-	cx, cy, cz = cx / #blossoms, cy / #blossoms, cz / #blossoms
-	table.sort(blossoms, function(p1, p2)
-		local d1 = (p1.CFrame.Position - Vector3.new(cx, cy, cz)).Magnitude
-		local d2 = (p2.CFrame.Position - Vector3.new(cx, cy, cz)).Magnitude
-		return d1 < d2
-	end)
-	for i = 1, math.floor(#blossoms * 0.4) do
-		blossoms[i]:SetAttribute("LowDetail", true)
-	end
-	-- drifting petals
-	local att = Instance.new("Attachment")
-	att.Parent = canopy
-	local pe = Instance.new("ParticleEmitter")
-	pe.Name = "Petals"
-	pe.Rate = 0.7 * s
-	pe.Lifetime = NumberRange.new(6, 9)
-	pe.Speed = NumberRange.new(0.5, 1.5)
-	pe.SpreadAngle = Vector2.new(180, 30)
-	pe.Acceleration = Vector3.new(0.6, -1.2, 0.3)
-	pe.RotSpeed = NumberRange.new(-60, 60)
-	pe.Rotation = NumberRange.new(0, 360)
-	pe.Size = NumberSequence.new(0.25)
-	pe.Color = ColorSequence.new(rgb(255, 190, 215))
-	pe.LightEmission = 0.2
-	pe.Parent = att
-	return m
+local function flatDisc(parent, name, x, y, z, diameter, thickness, color, material)
+	local cf, size = vcyl(x, y, z, diameter, thickness)
+	return P({ name = name, size = size, cf = cf, shape = "Cylinder", color = color, material = material or Enum.Material.SmoothPlastic, collide = false, parent = parent })
 end
 
-local function bush(parent, x, y, z, s)
-	local m = folder("Bush", parent)
-	for i = 1, 3 do
-		local d = rr(2.2, 3.4) * (s or 1)
-		P({ name = "Leaves", size = Vector3.new(d, d * 0.8, d), cf = at(x + rr(-1, 1), y + d * 0.35, z + rr(-1, 1)), shape = "Ball", color = (i % 2 == 0) and C.grassDark or C.leaf, material = Enum.Material.Grass, collide = false, parent = m })
-	end
-	if rand() < 0.6 then
-		for i = 1, 4 do
-			local col = ({ C.pinkHot, C.white, C.lemon, C.lavender })[1 + (i % 4)]
-			P({ name = "Flower", size = Vector3.new(0.5, 0.5, 0.5), cf = at(x + rr(-1.4, 1.4), y + rr(1.2, 2.0), z + rr(-1.4, 1.4)), shape = "Ball", color = col, collide = false, shadow = false, parent = m })
+-- Nature props: clones of assets/NatureLibrary.rbxm (Blender sd_nature.py /
+-- Studio FBX MeshParts). Instance names are sakura_1, moss_2, …
+local natureTemplates: { [string]: any } = {}
+local natureCounts: { [string]: number } = {}
+do
+	assert(fs.isFile("assets/NatureLibrary.rbxm"), "missing assets/NatureLibrary.rbxm – run tools/build_nature_library.luau first")
+	local roots = roblox.deserializeModel(fs.readFile("assets/NatureLibrary.rbxm"))
+	local lib = roots[1]
+	local function collect(node)
+		for _, child in node:GetChildren() do
+			if child:IsA("Model") and (child.Name == "sakura" or child.Name == "bonsai" or child.Name == "bamboo" or child.Name == "bush" or child.Name == "moss") then
+				natureTemplates[child.Name] = child
+			elseif child:IsA("Folder") or child:IsA("Model") then
+				collect(child)
+			end
 		end
 	end
+	collect(lib)
+	for _, kind in { "sakura", "bonsai", "bamboo", "bush", "moss" } do
+		assert(natureTemplates[kind], "NatureLibrary missing template " .. kind)
+		natureCounts[kind] = 0
+	end
+end
+
+local function placeNature(parent, kind: string, x: number, y: number, z: number, scale: number?, yawDeg: number?)
+	local tmpl = natureTemplates[kind]
+	natureCounts[kind] += 1
+	local clone = tmpl:Clone()
+	clone.Name = kind .. "_" .. natureCounts[kind]
+	local s = scale or 1
+	local yaw = deg(yawDeg or rr(0, 360))
+	local origin = CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = d.CFrame
+			local lp = rel.Position
+			d.Size = Vector3.new(d.Size.X * s, d.Size.Y * s, d.Size.Z * s)
+			d.CFrame = origin * CFrame.new(lp.X * s, lp.Y * s, lp.Z * s) * (rel - lp)
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+		end
+	end
+	clone.Parent = parent
+	return clone
 end
 
 local function stoneLantern(parent, x, y, z)
@@ -344,33 +319,47 @@ local function lampPost(parent, x, y, z)
 	P({ name = "Lantern", size = Vector3.new(1.1, 1.4, 1.1), cf = at(x, y + 7.8, z), color = rgb(255, 228, 190), material = Enum.Material.Neon, parent = m })
 end
 
-local function fenceRun(parent, x1, z1, x2, z2, y)
+local function fenceRun(parent, x1, z1, x2, z2, y, solid)
 	local m = folder("Fence", parent)
 	local dx, dz = x2 - x1, z2 - z1
 	local len = math.sqrt(dx * dx + dz * dz)
 	local n = math.max(1, math.floor(len / 5))
 	local yaw = math.atan2(-dz, dx)
+	local mid = CFrame.new(x1 + dx / 2, 0, z1 + dz / 2) * CFrame.Angles(0, yaw, 0)
 	for i = 0, n do
 		local t = i / n
 		P({ name = "Post", size = Vector3.new(0.6, 3, 0.6), cf = at(x1 + dx * t, y + 1.5, z1 + dz * t), color = C.woodMid, material = Enum.Material.Wood, parent = m })
 	end
 	for _, h in { 1.2, 2.4 } do
-		P({ name = "Rail", size = Vector3.new(len, 0.3, 0.3), cf = CFrame.new(x1 + dx / 2, y + h, z1 + dz / 2) * CFrame.Angles(0, yaw, 0), color = C.woodLight, material = Enum.Material.Wood, parent = m })
+		P({ name = "Rail", size = Vector3.new(len, 0.3, 0.3), cf = mid * CFrame.new(0, y + h, 0), color = C.woodLight, material = Enum.Material.Wood, parent = m })
+	end
+	if solid ~= false then
+		local blocker = P({ name = "FenceSolid", size = Vector3.new(len, 6, 1.6), cf = mid * CFrame.new(0, y + 3, 0), color = C.woodLight, material = Enum.Material.Wood, transparency = 1, shadow = false, parent = m })
+		blocker.CanCollide = true
+		blocker.CanQuery = false
 	end
 end
 
 local function pathStrip(parent, x1, z1, x2, z2, width, y)
+	local road = folder("Road", parent)
 	local dx, dz = x2 - x1, z2 - z1
 	local len = math.sqrt(dx * dx + dz * dz)
 	local yaw = math.atan2(-dz, dx)
 	local base = CFrame.new(x1 + dx / 2, (y or 0) + 0.06, z1 + dz / 2) * CFrame.Angles(0, yaw, 0)
-	P({ name = "PathEdge", size = Vector3.new(len, 0.1, width + 1.2), cf = base, color = C.pathEdge, material = Enum.Material.Slate, collide = false, parent = parent })
-	P({ name = "Path", size = Vector3.new(len, 0.12, width), cf = base * CFrame.new(0, 0.02, 0), color = C.path, material = Enum.Material.Pavement, collide = false, parent = parent })
+	P({ name = "PathEdge", size = Vector3.new(len, 0.1, width + 1.2), cf = base, color = C.pathEdge, material = Enum.Material.Slate, collide = false, parent = road })
+	P({ name = "Path", size = Vector3.new(len, 0.12, width), cf = base * CFrame.new(0, 0.02, 0), color = C.path, material = Enum.Material.Pavement, collide = false, parent = road })
 	-- stepping-stone accents
 	local n = math.floor(len / 4)
 	for i = 1, n - 1 do
 		local t = i / n - 0.5
-		P({ name = "Tile", size = Vector3.new(1.6, 0.14, width * 0.55), cf = base * CFrame.new(len * t, 0.04, 0), color = rgb(246, 232, 224), material = Enum.Material.Pavement, collide = false, shadow = false, parent = parent })
+		P({ name = "Tile", size = Vector3.new(1.6, 0.14, width * 0.55), cf = base * CFrame.new(len * t, 0.04, 0), color = rgb(246, 232, 224), material = Enum.Material.Pavement, collide = false, shadow = false, parent = road })
+	end
+	if width >= 20 then
+		local dashes = math.floor(len / 10)
+		for i = 1, dashes do
+			local t = i / dashes - 0.5
+			P({ name = "LaneDash", size = Vector3.new(3.4, 0.06, 0.8), cf = base * CFrame.new(len * t, 0.08, 0), color = C.white, collide = false, shadow = false, parent = road })
+		end
 	end
 end
 
@@ -671,9 +660,10 @@ local function building(parent, cfg: BuildingCfg)
 	local face = dir
 	local signPos = doorPos + face * 0.75 + Vector3.new(0, fy + math.max(10.6, h - 3.5), 0)
 	local signCf = lookAt(signPos, signPos + face)
-	local board = P({ name = "SignBoard", size = Vector3.new(math.min(w * 0.55, 22), 3.2, 0.5), cf = signCf, color = C.pinkSoft, parent = m })
-	P({ name = "SignFrame", size = Vector3.new(math.min(w * 0.55, 22) + 0.8, 4, 0.4), cf = signCf * CFrame.new(0, 0, 0.3), color = C.woodDark, material = Enum.Material.Wood, parent = m })
-	sign(m, board, Enum.NormalId.Front, cfg.signText, C.pinkHot)
+	local signW = math.min(w * 0.72, 30)
+	local board = P({ name = "SignBoard", size = Vector3.new(signW, 7.2, 0.5), cf = signCf, color = C.pinkSoft, parent = m })
+	P({ name = "SignFrame", size = Vector3.new(signW + 0.8, 8.0, 0.4), cf = signCf * CFrame.new(0, 0, 0.3), color = C.woodDark, material = Enum.Material.Wood, parent = m })
+	sign(m, board, Enum.NormalId.Front, cfg.signText, C.pinkHot, nil, nil, 160)
 	-- bear head on the sign
 	local bearCf = signCf * CFrame.new(-math.min(w * 0.55, 22) / 2 - 1.6, 0.6, -0.2)
 	P({ name = "SignBear", size = Vector3.new(3.4, 3, 1.4), cf = bearCf, shape = "Ball", color = rgb(255, 232, 214), parent = m })
@@ -736,19 +726,51 @@ end
 -- Paths -------------------------------------------------------------------------
 -- Shared layout. Shops sit well off the road; the games court is beside
 -- the plaza, not on the road the players walk.
-local SHOP_X = 176
+local ROAD_W = 32
+local SHOP_X = 48
 local SHOP_Z = { -220, -110, 0, 110, 220 }
-local GAMES_X, GAMES_Z = 64, -46
+local GAMES_X, GAMES_Z = 40, 165
+local CAFE_X, CAFE_Z = -72, -55
+local REWARD_X, REWARD_Z = 72, 55
 
 local paths = folder("Paths", Map)
-pathStrip(paths, 0, -250, 0, 250, 14) -- the long road through the square
-pathStrip(paths, 0, -70, -58, -70, 9) -- road → café
-pathStrip(paths, 0, 70, 58, 70, 9) -- road → rewards
-pathStrip(paths, 14, GAMES_Z, GAMES_X - 22, GAMES_Z, 8) -- road → games court
+local curb = ROAD_W / 2
+pathStrip(paths, 0, -250, 0, 250, ROAD_W) -- the long two-lane road through the square
+pathStrip(paths, -curb, CAFE_Z, CAFE_X + 16, CAFE_Z, 9) -- road → café door
+pathStrip(paths, curb, REWARD_Z, REWARD_X - 14, REWARD_Z, 9) -- road → rewards door
+pathStrip(paths, curb, GAMES_Z, GAMES_X - 16, GAMES_Z, 8) -- road → games court
 for _, z in SHOP_Z do
 	-- west doors face the road (+X); east doors face the road (-X)
-	pathStrip(paths, -14, z, -(SHOP_X - 30), z, 8)
-	pathStrip(paths, 14, z, SHOP_X - 30, z, 8)
+	pathStrip(paths, -curb, z, -(SHOP_X - 22), z, 8)
+	pathStrip(paths, curb, z, SHOP_X - 22, z, 8)
+end
+-- Two full-length lanes. West lane arrows and the invisible pad run north
+-- (-Z). East lane runs south (+Z). The pads do not collide.
+local boosts = folder("Boosts", Map)
+local roadLen = 500
+local laneW = ROAD_W / 2 - 1.4
+for _, lane in { { x = -ROAD_W / 4, dir = -1 }, { x = ROAD_W / 4, dir = 1 } } do
+	local laneModel = folder("Lane", boosts)
+	local pad = P({
+		name = "BoostPad",
+		size = Vector3.new(laneW, 0.5, roadLen),
+		cf = at(lane.x, 0.25, 0),
+		color = C.white,
+		transparency = 1,
+		collide = false,
+		shadow = false,
+		parent = laneModel,
+	})
+	pad:SetAttribute("LaneZ", lane.dir)
+	local count = 34
+	for i = 1, count do
+		local z = -roadLen / 2 + (i - 0.5) * (roadLen / count)
+		if math.abs(z) > 38 then
+			local point = CFrame.new(lane.x, 0.22, z) * CFrame.Angles(0, lane.dir < 0 and 0 or math.pi, 0)
+			P({ name = "Arrow", size = Vector3.new(0.38, 0.08, 1.7), cf = point * CFrame.new(0.42, 0, 0.15) * CFrame.Angles(0, math.rad(32), 0), color = C.white, collide = false, shadow = false, parent = laneModel })
+			P({ name = "Arrow", size = Vector3.new(0.38, 0.08, 1.7), cf = point * CFrame.new(-0.42, 0, 0.15) * CFrame.Angles(0, math.rad(-32), 0), color = C.white, collide = false, shadow = false, parent = laneModel })
+		end
+	end
 end
 
 -- Plaza -----------------------------------------------------------------------
@@ -768,10 +790,10 @@ do
 	P({ name = "PlanterWall", size = size, cf = cf, shape = "Cylinder", color = C.stone, material = Enum.Material.Slate, parent = plaza })
 	cf, size = vcyl(0, 1.1, 0, 18, 1.6)
 	P({ name = "PlanterSoil", size = size, cf = cf, shape = "Cylinder", color = C.grass, material = Enum.Material.Grass, parent = plaza })
-	sakuraTree(plaza, 0, 1.8, 0, 1.6)
+	placeNature(plaza, "sakura", 0, 1.8, 0, 1.6, 0)
 	for i = 1, 10 do
 		local a = i / 10 * math.pi * 2
-		bush(plaza, math.cos(a) * 7, 1.8, math.sin(a) * 7, 0.6)
+		placeNature(plaza, "bush", math.cos(a) * 7, 1.8, math.sin(a) * 7, 0.6, a * 180 / math.pi)
 	end
 	-- bear fountain (south side of the planter)
 	cf, size = vcyl(0, 0.9, 15, 9, 1.4)
@@ -832,16 +854,16 @@ P({ name = "Court", size = Vector3.new(36, 0.15, 36), cf = at(gx, 0.08, gz), col
 P({ name = "ObbyStart", size = Vector3.new(7, 0.4, 7), cf = at(gx - 10, 0.35, gz + 8), color = C.pink, parent = obby })
 local startSign = P({ name = "StartSign", size = Vector3.new(6, 2, 0.3), cf = at(gx - 10, 3.2, gz + 8), color = C.cream, parent = obby })
 sign(obby, startSign, Enum.NormalId.Back, "Sky climb", C.pinkHot)
-for i = 1, 18 do
-	local a = i * 0.72
+for i = 1, 10 do
+	local a = i * 0.85
 	local radius = 8 + (i % 3)
-	local y = 1.5 + i * 3.15
+	local y = 1.4 + i * 2.35
 	local x = gx + math.cos(a) * radius
 	local z = gz + math.sin(a) * radius
 	local tint = (i % 2 == 0) and C.pinkSoft or C.white
 	P({ name = "ObbyStep", size = Vector3.new(6, 0.8, 6), cf = at(x, y, z), color = tint, parent = obby })
 end
-local topY = 1.5 + 18 * 3.15 + 3.2
+local topY = 1.4 + 10 * 2.35 + 2.6
 P({ name = "ObbyTop", size = Vector3.new(9, 0.8, 9), cf = at(gx, topY, gz), color = C.lemon, parent = obby })
 local topSign = P({ name = "TopSign", size = Vector3.new(7, 1.8, 0.3), cf = at(gx, topY + 2.4, gz), color = C.cream, parent = obby })
 sign(obby, topSign, Enum.NormalId.Front, "♡ +5 hearts, once", C.pinkHot)
@@ -865,7 +887,7 @@ for _, sx in { -1, 1 } do
 	stoneLantern(entrance, sx * 8, 1.2, 104)
 	stoneLantern(entrance, sx * 8, 1.2, 116)
 end
-fenceRun(entrance, -10, 120, 10, 120, 1.2)
+fenceRun(entrance, -10, 120, 10, 120, 1.2, false)
 -- welcome banner on the torii
 local banner = P({ name = "Banner", size = Vector3.new(6, 1.6, 0.3), cf = at(0, 10.4 * 1.1 + 0.2, 92.5) * CFrame.Angles(0, math.pi, 0), color = C.cream, parent = entrance })
 sign(entrance, banner, Enum.NormalId.Front, "Squishy Dream", C.pinkHot)
@@ -887,7 +909,9 @@ pond(water, 95, -140, { { 0, 0, 18 }, { -8, 6, 12 } })
 
 -- Fences along the island edge (gap at the south entrance) -------------------------
 local fences = folder("Fences", Map)
-fenceRun(fences, -240, 320, 240, 320, 0)
+-- South edge keeps a road-width gate so the entrance stays open.
+fenceRun(fences, -240, 320, -16, 320, 0)
+fenceRun(fences, 16, 320, 240, 320, 0)
 fenceRun(fences, -240, -320, 240, -320, 0)
 fenceRun(fences, -240, -320, -240, 320, 0)
 fenceRun(fences, 240, -320, 240, 320, 0)
@@ -910,7 +934,7 @@ wall(248, -330, 248, 330)
 local nature = folder("Nature", Map)
 -- Anything inside a building, the road, the square or the games court is left clear.
 local function blocked(x: number, z: number): boolean
-	if math.abs(x) < 12 then
+	if math.abs(x) < ROAD_W / 2 + 2 then
 		return true -- the road
 	end
 	if x * x + z * z < 46 * 46 then
@@ -919,10 +943,10 @@ local function blocked(x: number, z: number): boolean
 	if (x - GAMES_X) ^ 2 + (z - GAMES_Z) ^ 2 < 26 * 26 then
 		return true
 	end
-	if (x + 78) ^ 2 / (28 * 28) + (z + 70) ^ 2 / (24 * 24) < 1 then
+	if (x - CAFE_X) ^ 2 / (28 * 28) + (z - CAFE_Z) ^ 2 / (24 * 24) < 1 then
 		return true -- café
 	end
-	if (x - 78) ^ 2 / (22 * 22) + (z - 70) ^ 2 / (20 * 20) < 1 then
+	if (x - REWARD_X) ^ 2 / (22 * 22) + (z - REWARD_Z) ^ 2 / (20 * 20) < 1 then
 		return true -- rewards
 	end
 	for _, sz in SHOP_Z do
@@ -935,34 +959,75 @@ local function blocked(x: number, z: number): boolean
 	end
 	return false
 end
--- Fill the open lawn, including the corners that used to sit empty.
-for i = 1, 28 do
-	local a = i / 28 * math.pi * 2
-	local r = 150 + (i % 3) * 28
-	local x, z = math.cos(a) * r, math.sin(a) * r
-	if math.abs(x) < 240 and math.abs(z) < 300 and not blocked(x, z) then
-		sakuraTree(nature, x, 0, z, 0.95 + (i % 4) * 0.08)
+
+-- Keep props from overlapping each other (radius ≈ footprint half-width).
+local placedNature: { { number } } = {}
+local function tooClose(x: number, z: number, radius: number): boolean
+	for _, p in placedNature do
+		local dx, dz = p[1] - x, p[2] - z
+		local minD = radius + p[3]
+		if dx * dx + dz * dz < minD * minD then
+			return true
+		end
 	end
+	return false
 end
-for _, gap in { -165, -55, 55, 165 } do
-	for _, side in { -1, 1 } do
-		local x = side * 108
-		if not blocked(x, gap) then
-			sakuraTree(nature, x, 0, gap, 1.05)
+local function tryPlace(kind: string, x: number, z: number, scale: number, radius: number): boolean
+	if math.abs(x) >= 240 or math.abs(z) >= 300 then
+		return false
+	end
+	if blocked(x, z) or tooClose(x, z, radius) then
+		return false
+	end
+	placeNature(nature, kind, x, 0, z, scale)
+	table.insert(placedNature, { x, z, radius })
+	return true
+end
+
+-- Large props first so bushes fill gaps around them.
+local treeKinds = {
+	{ kind = "sakura", scale = 1.05, radius = 14, count = 22 },
+	{ kind = "bonsai", scale = 1.35, radius = 12, count = 10 },
+	{ kind = "bamboo", scale = 1.15, radius = 12, count = 12 },
+	{ kind = "moss", scale = 1.35, radius = 10, count = 14 },
+}
+for _, spec in treeKinds do
+	local placed = 0
+	local attempts = 0
+	while placed < spec.count and attempts < spec.count * 40 do
+		attempts += 1
+		local a = rr(0, math.pi * 2)
+		local r = rr(55, 235)
+		local x, z = math.cos(a) * r, math.sin(a) * r
+		local scale = spec.scale * (0.92 + rr(0, 0.16))
+		if tryPlace(spec.kind, x, z, scale, spec.radius) then
+			placed += 1
 		end
 	end
 end
-for i = 1, 36 do
-	local a = rr(0, 6.28)
-	local r = rr(52, 230)
-	local x, z = math.cos(a) * r, math.sin(a) * r
-	if math.abs(x) < 230 and math.abs(z) < 290 and not blocked(x, z) then
-		bush(nature, x, 0, z)
+-- Accent sakuras along the shop corridors (still clear of the road / shops).
+for _, gap in { -165, -55, 55, 165 } do
+	for _, side in { -1, 1 } do
+		tryPlace("sakura", side * 108, gap, 1.1, 14)
 	end
 end
+do
+	local bushes, attempts = 0, 0
+	while bushes < 36 and attempts < 800 do
+		attempts += 1
+		local a = rr(0, math.pi * 2)
+		local r = rr(52, 230)
+		local x, z = math.cos(a) * r, math.sin(a) * r
+		if tryPlace("bush", x, z, 0.85 + rr(0, 0.35), 7) then
+			bushes += 1
+		end
+	end
+end
+-- Stone lanterns stay as map-built props (not in the Blender nature set).
 for _, sp in { { -18, 48 }, { 18, 48 }, { -18, -48 }, { 18, -48 }, { -18, 130 }, { 18, 130 }, { -18, -130 }, { 18, -130 } } do
-	if not blocked(sp[1], sp[2]) then
+	if not blocked(sp[1], sp[2]) and not tooClose(sp[1], sp[2], 6) then
 		stoneLantern(nature, sp[1], 0, sp[2])
+		table.insert(placedNature, { sp[1], sp[2], 6 })
 	end
 end
 
@@ -1312,7 +1377,7 @@ do
 	local l4 = folder("Level4", deco)
 	local tcf, tsz = vcyl(24, fy + 1, -74, 4.4, 2)
 	P({ name = "BigPot", size = tsz, cf = tcf, shape = "Cylinder", color = C.pinkSoft, collide = false, parent = l4 })
-	sakuraTree(l4, 24, fy + 2, -74, 0.62)
+	placeNature(l4, "sakura", 24, fy + 2, -74, 0.62, 20)
 	for _, sx in { -1, 1 } do
 		for i = 0, 1 do
 			local bx3 = sx * (14 + i * 9)
@@ -1603,8 +1668,8 @@ local function slide(model, x, z)
 		end
 	end
 end
-slide(cafe, -78, -70)
-slide(gacha, 78, 70)
+slide(cafe, CAFE_X, CAFE_Z)
+slide(gacha, REWARD_X, REWARD_Z)
 
 ------------------------------------------------------------------------------
 -- write
@@ -1622,6 +1687,7 @@ local SOLID = {
 	ObbyStart = true,
 	ObbyTop = true,
 	BoundaryWall = true,
+	FenceSolid = true,
 }
 local FURNITURE = {
 	BenchTop = true,
@@ -1639,7 +1705,10 @@ for _, d in Map:GetDescendants() do
 	if d:IsA("BasePart") then
 		if SOLID[d.Name] then
 			d.CanCollide = true
-			d.CanQuery = true
+			d.CanQuery = d.Name ~= "FenceSolid"
+			if d.Name == "FenceSolid" then
+				d.Transparency = 1
+			end
 		elseif FURNITURE[d.Name] then
 			d.CanCollide = true
 			d.CanQuery = false
@@ -1648,6 +1717,11 @@ for _, d in Map:GetDescendants() do
 			d.CanQuery = false
 			d.CanTouch = false
 		end
+		if d.Name == "BoostPad" then
+			d.CanTouch = true
+			d.CanCollide = false
+			d.Transparency = 1
+		end
 	end
 end
 -- The top of the climb still has to notice the player.
@@ -1655,6 +1729,531 @@ local obbyTop = Map:FindFirstChild("ObbyTop", true)
 if obbyTop and obbyTop:IsA("BasePart") then
 	obbyTop.CanTouch = true
 end
+
+------------------------------------------------------------------------------
+-- Archive the full island, then leave one shop on a small pad.
+-- Gameplay lookups on Plot1 keep their names. Everything else is saved under
+-- assets/map_library/ as kind_n models with kind_n_Role parts.
+------------------------------------------------------------------------------
+local PROTECT = {
+	Workbench = true,
+	StandPoint = true,
+	WorkArea = true,
+	CameraPoint = true,
+	PromptPoint = true,
+	PCDesk = true,
+	InteractPoint = true,
+	PlayerShelf = true,
+	CustomerPoint = true,
+	SpawnPoint = true,
+	SupplyPoint = true,
+	SignBoard = true,
+	StoreName = true,
+	NamePrompt = true,
+	ShelfPrompt = true,
+	ShopPrompt = true,
+	PCPrompt = true,
+	BenchPrompt = true,
+	TakePrompt = true,
+}
+for slot = 1, 6 do
+	PROTECT["Slot" .. slot] = true
+end
+
+local KIND_FROM = {
+	StoneLantern = "lantern",
+	LampPost = "lamp",
+	Fence = "fence",
+	Pond = "pond",
+	Bridge = "bridge",
+	Torii = "torii",
+	Road = "road",
+	Lane = "lane",
+	Cafe = "cafe",
+	Gacha = "gacha",
+	Obby = "obby",
+	Ground = "ground",
+	Cliff = "cliff",
+	RockChunk = "rockchunk",
+	Moss = "lip",
+	Plaza = "plaza",
+	Entrance = "entrance",
+	Boundary = "boundary",
+	Island = "island",
+	Table = "table",
+	BenchTop = "bench",
+}
+
+local function kindOf(name: string): string
+	local prefixed = string.match(name, "^(%a+)_%d+$")
+	if prefixed == "sakura" or prefixed == "bonsai" or prefixed == "bamboo" or prefixed == "bush" or prefixed == "moss" then
+		return prefixed
+	end
+	if string.match(name, "^Plot%d+$") then
+		return "shop"
+	end
+	return KIND_FROM[name] or string.lower(name)
+end
+
+local function isNatureName(name: string): boolean
+	local k = string.match(name, "^(%a+)_%d+$")
+	return k == "sakura" or k == "bonsai" or k == "bamboo" or k == "bush" or k == "moss"
+end
+
+local libCounts: { [string]: number } = {}
+local function alloc(kind: string): string
+	libCounts[kind] = (libCounts[kind] or 0) + 1
+	return kind .. "_" .. libCounts[kind]
+end
+
+-- World-axis box of every part, including rotated cylinders. The pivot
+-- sits on the bottom face, at the center of X and Z.
+local function bottomCenter(model): any
+	local minX, minY, minZ = math.huge, math.huge, math.huge
+	local maxX, maxZ = -math.huge, -math.huge
+	local n = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not string.match(d.Name, "_Pivot$") then
+			n += 1
+			local cf = d.CFrame
+			local s = d.Size
+			for _, sx in { -s.X / 2, s.X / 2 } do
+				for _, sy in { -s.Y / 2, s.Y / 2 } do
+					for _, sz in { -s.Z / 2, s.Z / 2 } do
+						local p = cf * Vector3.new(sx, sy, sz)
+						if p.X < minX then
+							minX = p.X
+						end
+						if p.Y < minY then
+							minY = p.Y
+						end
+						if p.Z < minZ then
+							minZ = p.Z
+						end
+						if p.X > maxX then
+							maxX = p.X
+						end
+						if p.Z > maxZ then
+							maxZ = p.Z
+						end
+					end
+				end
+			end
+		end
+	end
+	if n == 0 then
+		return Vector3.zero
+	end
+	return Vector3.new((minX + maxX) / 2, minY, (minZ + maxZ) / 2)
+end
+
+-- Pivot sits on the bottom center with no rotation, so the move handles
+-- match world X, Y and Z. Part rotations stay as they were built.
+-- Lune does not write Model.WorldPivot into the rbxm, so an invisible
+-- PrimaryPart records that same CFrame.
+local function setIdentityPivot(model)
+	local bottom = bottomCenter(model)
+	local pivot = Instance.new("Part")
+	pivot.Name = model.Name .. "_Pivot"
+	pivot.Size = Vector3.new(0.4, 0.4, 0.4)
+	pivot.Anchored = true
+	pivot.CanCollide = false
+	pivot.CanQuery = false
+	pivot.CanTouch = false
+	pivot.Transparency = 1
+	pivot.CastShadow = false
+	pivot.CFrame = CFrame.new(bottom)
+	pivot.Parent = model
+	model.PrimaryPart = pivot
+	pcall(function()
+		model.WorldPivot = CFrame.new(bottom)
+	end)
+end
+
+local function renameContents(model, modelName: string, protect: boolean)
+	local used: { [string]: number } = {}
+	local pending = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Model") then
+			table.insert(pending, d)
+		end
+	end
+	for _, d in pending do
+		if protect and PROTECT[d.Name] then
+			continue
+		end
+		local role = d.Name
+		local n = (used[role] or 0) + 1
+		used[role] = n
+		d.Name = modelName .. "_" .. role .. (n > 1 and ("_" .. n) or "")
+	end
+end
+
+local function finishArchived(model, kind: string)
+	local name = alloc(kind)
+	model.Name = name
+	renameContents(model, name, false)
+	setIdentityPivot(model)
+	return model
+end
+
+local function wrapLooseParts(container)
+	local loose = {}
+	for _, ch in container:GetChildren() do
+		if ch:IsA("BasePart") then
+			table.insert(loose, ch)
+		end
+	end
+	for _, part in loose do
+		local wrap = Instance.new("Model")
+		wrap.Name = part.Name
+		wrap.Parent = container
+		part.Parent = wrap
+	end
+end
+
+local FURNITURE_NEAR = {
+	TableLeg = true,
+	TeaCup = true,
+	ParasolPole = true,
+	ParasolPanel = true,
+	Cushion = true,
+	TerraceChair = true,
+	BenchSeat = true,
+}
+
+local function extractFurniture(host, furnitureFolder)
+	local anchors = {}
+	for _, d in host:GetDescendants() do
+		if d:IsA("BasePart") and (d.Name == "Table" or d.Name == "BenchTop") then
+			table.insert(anchors, d)
+		end
+	end
+	local claimed = {}
+	for _, anchor in anchors do
+		if claimed[anchor] then
+			continue
+		end
+		local piece = Instance.new("Model")
+		piece.Name = anchor.Name
+		piece.Parent = furnitureFolder
+		local origin = anchor.CFrame.Position
+		anchor.Parent = piece
+		claimed[anchor] = true
+		local nearby = {}
+		for _, d in host:GetDescendants() do
+			if d:IsA("BasePart") and not claimed[d] and FURNITURE_NEAR[d.Name] then
+				if (d.CFrame.Position - origin).Magnitude < 8 then
+					table.insert(nearby, d)
+				end
+			end
+		end
+		for _, d in nearby do
+			claimed[d] = true
+			d.Parent = piece
+		end
+		finishArchived(piece, kindOf(anchor.Name))
+	end
+end
+
+local library = Instance.new("Folder")
+library.Name = "MapLibrary"
+local buckets = {}
+local function bucket(groupName: string)
+	local found = buckets[groupName]
+	if not found then
+		found = Instance.new("Folder")
+		found.Name = groupName
+		found.Parent = library
+		buckets[groupName] = found
+	end
+	return found
+end
+
+local function pullNature(container, natureBucket)
+	local moved = {}
+	for _, ch in container:GetChildren() do
+		if ch:IsA("Model") and isNatureName(ch.Name) then
+			table.insert(moved, ch)
+		end
+	end
+	for _, ch in moved do
+		ch.Parent = natureBucket
+	end
+end
+
+local natureBucket = bucket("Nature")
+local function archiveModel(model, groupName: string)
+	model.Parent = bucket(groupName)
+	finishArchived(model, kindOf(model.Name))
+end
+
+-- Nature props scattered on the lawn, plus the plaza planter flora.
+local natureFolder = Map:FindFirstChild("Nature")
+if natureFolder then
+	for _, ch in natureFolder:GetChildren() do
+		ch.Parent = natureBucket
+	end
+	natureFolder:Destroy()
+end
+local plaza = Map:FindFirstChild("Plaza")
+if plaza then
+	pullNature(plaza, natureBucket)
+	wrapLooseParts(plaza)
+	for _, ch in plaza:GetChildren() do
+		if isNatureName(ch.Name) then
+			ch.Parent = natureBucket
+		elseif ch.Name == "LampPost" then
+			archiveModel(ch, "Decor")
+		else
+			archiveModel(ch, "Decor")
+		end
+	end
+	plaza:Destroy()
+end
+for _, ch in natureBucket:GetChildren() do
+	finishArchived(ch, kindOf(ch.Name))
+end
+
+local buildings = bucket("Buildings")
+local roads = bucket("Roads")
+local minigames = bucket("Minigames")
+local decor = bucket("Decor")
+local furniture = bucket("Furniture")
+
+local plots = Map:FindFirstChild("Plots")
+local keptPlot = plots and plots:FindFirstChild("Plot1")
+if plots then
+	for _, plot in plots:GetChildren() do
+		if plot ~= keptPlot and plot:IsA("Model") then
+			extractFurniture(plot, furniture)
+			plot.Parent = buildings
+			finishArchived(plot, "shop")
+		end
+	end
+end
+
+for _, name in { "Cafe", "Gacha" } do
+	local model = Map:FindFirstChild(name)
+	if model then
+		extractFurniture(model, furniture)
+		model.Parent = buildings
+		finishArchived(model, kindOf(name))
+	end
+end
+
+local paths = Map:FindFirstChild("Paths")
+if paths then
+	for _, ch in paths:GetChildren() do
+		if ch:IsA("Model") then
+			archiveModel(ch, "Roads")
+		end
+	end
+	paths:Destroy()
+end
+local boostsFolder = Map:FindFirstChild("Boosts")
+if boostsFolder then
+	for _, ch in boostsFolder:GetChildren() do
+		if ch:IsA("Model") then
+			archiveModel(ch, "Roads")
+		end
+	end
+	boostsFolder:Destroy()
+end
+
+local obbyFolder = Map:FindFirstChild("Obby")
+if obbyFolder then
+	obbyFolder.Parent = minigames
+	finishArchived(obbyFolder, "obby")
+end
+
+for _, name in { "Island", "Entrance", "Water", "Fences", "Boundary" } do
+	local container = Map:FindFirstChild(name)
+	if container then
+		wrapLooseParts(container)
+		pullNature(container, natureBucket)
+		for _, ch in container:GetChildren() do
+			if ch:IsA("Model") then
+				local group = isNatureName(ch.Name) and "Nature" or "Decor"
+				if group == "Nature" then
+					ch.Parent = natureBucket
+					finishArchived(ch, kindOf(ch.Name))
+				else
+					archiveModel(ch, "Decor")
+				end
+			end
+		end
+		container:Destroy()
+	end
+end
+
+-- One grass pad and Plot1, with the shop door marker at the world origin.
+if keptPlot then
+	local spawn = keptPlot:FindFirstChild("SpawnPoint", true)
+	if spawn and spawn:IsA("BasePart") then
+		local delta = Vector3.new(0, 0, 0) - spawn.CFrame.Position
+		for _, d in keptPlot:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CFrame = d.CFrame + delta
+			end
+		end
+	end
+	-- Decorations leave the live shop after the move, so dropping them back
+	-- in lines up with this Plot1. Workbench, PC desk, shelf and markers stay.
+	local interiorLib = bucket("Interior")
+	local function archiveInterior(model, kind: string)
+		model.Parent = interiorLib
+		finishArchived(model, kind)
+	end
+	local function takeModel(parent, name: string, kind: string)
+		local model = parent:FindFirstChild(name)
+		if model and model:IsA("Model") then
+			archiveInterior(model, kind)
+		end
+	end
+	local function collectDirect(parent, names: { [string]: boolean })
+		local parts = {}
+		for _, ch in parent:GetChildren() do
+			if ch:IsA("BasePart") and names[ch.Name] then
+				table.insert(parts, ch)
+			end
+		end
+		return parts
+	end
+	local function packDirect(parent, names: { [string]: boolean }, kind: string)
+		local parts = collectDirect(parent, names)
+		if #parts == 0 then
+			return
+		end
+		local piece = Instance.new("Model")
+		piece.Name = kind
+		piece.Parent = interiorLib
+		for _, part in parts do
+			part.Parent = piece
+		end
+		finishArchived(piece, kind)
+	end
+	local function packPairs(anchors, partners, kind: string)
+		local used = {}
+		for _, anchor in anchors do
+			local best = nil
+			local bestD = math.huge
+			for _, partner in partners do
+				if not used[partner] then
+					local dist = (partner.CFrame.Position - anchor.CFrame.Position).Magnitude
+					if dist < bestD then
+						best = partner
+						bestD = dist
+					end
+				end
+			end
+			local piece = Instance.new("Model")
+			piece.Name = kind
+			piece.Parent = interiorLib
+			anchor.Parent = piece
+			if best then
+				used[best] = true
+				best.Parent = piece
+			end
+			finishArchived(piece, kind)
+		end
+	end
+
+	local interior = keptPlot:FindFirstChild("Interior")
+	if interior then
+		takeModel(interior, "SakuraWindow", "window")
+		takeModel(interior, "ShippingCorner", "shipping")
+		packDirect(interior, {
+			BearRug = true,
+			BearRugEar = true,
+			BearRugEye = true,
+			BearRugSnout = true,
+		}, "bearrug")
+		packDirect(interior, { Wallpaper = true }, "wallpaper")
+		packDirect(interior, { Fridge = true, FridgeLine = true }, "fridge")
+		packDirect(interior, { Shelf = true, StorageBox = true }, "storage")
+		packDirect(interior, { DisplayShelf = true, DisplaySquishy = true }, "display")
+		packPairs(
+			collectDirect(interior, { Pot = true }),
+			collectDirect(interior, { Monstera = true }),
+			"plant"
+		)
+		if #interior:GetChildren() == 0 then
+			interior:Destroy()
+		else
+			local left = {}
+			for _, ch in interior:GetChildren() do
+				table.insert(left, ch.ClassName .. " " .. ch.Name)
+			end
+			print("interior leftovers: " .. table.concat(left, ", "))
+		end
+	end
+
+	local deco = keptPlot:FindFirstChild("UpgradeDecor")
+	if deco then
+		takeModel(deco, "Level2", "fairylight")
+		takeModel(deco, "Level3", "gallery")
+		takeModel(deco, "Level4", "garden")
+		takeModel(deco, "Level5", "studio")
+		if #deco:GetChildren() == 0 then
+			deco:Destroy()
+		else
+			local left = {}
+			for _, ch in deco:GetChildren() do
+				table.insert(left, ch.ClassName .. " " .. ch.Name)
+			end
+			print("upgrade leftovers: " .. table.concat(left, ", "))
+		end
+	end
+
+	packPairs(
+		collectDirect(keptPlot, { Cord = true }),
+		collectDirect(keptPlot, { PaperLamp = true }),
+		"ceilinglamp"
+	)
+
+	renameContents(keptPlot, "Plot1", true)
+	setIdentityPivot(keptPlot)
+end
+P({
+	name = "Ground",
+	size = Vector3.new(120, 2, 120),
+	cf = CFrame.new(0, -1, 0),
+	color = C.grass,
+	material = Enum.Material.Grass,
+	parent = Map,
+})
+
+if not fs.isDir("assets/map_library") then
+	fs.writeDir("assets/map_library")
+end
+local readme = {
+	"Squishy Dream map library",
+	"Insert any of these models back into Workspace when you want them.",
+	"Each model is kind_n. Each part is kind_n_Role.",
+	"kind_n_Pivot is an invisible part at the bottom center, rotation 0,0,0 (world X Y Z).",
+	"",
+}
+local groupOrder = { "Nature", "Buildings", "Roads", "Furniture", "Minigames", "Interior", "Decor" }
+for _, groupName in groupOrder do
+	local group = buckets[groupName]
+	local names = {}
+	if group then
+		for _, ch in group:GetChildren() do
+			table.insert(names, ch.Name)
+		end
+		table.sort(names)
+		local file = "assets/map_library/" .. groupName .. ".rbxm"
+		fs.writeFile(file, roblox.serializeModel({ group }))
+		table.insert(readme, groupName .. ".rbxm (" .. #names .. ")")
+		for _, n in names do
+			table.insert(readme, "  " .. n)
+		end
+		table.insert(readme, "")
+		print(string.format("library %s: %d models", groupName, #names))
+	end
+end
+fs.writeFile("assets/map_library/README.txt", table.concat(readme, "\n"))
 
 local out = roblox.serializeModel({ Map })
 fs.writeFile("assets/Map.rbxm", out)

@@ -74,7 +74,7 @@ function NpcService.spawnCustomer(plot: Model, npcName: string, line: string)
 	end
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Dialogue"
-	gui.Size = UDim2.fromOffset(220, 84)
+	gui.Size = UDim2.fromOffset(280, 110)
 	gui.StudsOffset = Vector3.new(0, 2.4, 0)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = 40
@@ -82,7 +82,7 @@ function NpcService.spawnCustomer(plot: Model, npcName: string, line: string)
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Size = UDim2.new(1, 0, 0.35, 0)
-	nameLabel.Font = Enum.Font.FredokaOne
+	nameLabel.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
 	nameLabel.TextScaled = true
 	nameLabel.TextColor3 = Color3.fromRGB(240, 120, 165)
 	nameLabel.Text = npcName
@@ -93,7 +93,7 @@ function NpcService.spawnCustomer(plot: Model, npcName: string, line: string)
 	lineLabel.BackgroundColor3 = Color3.fromRGB(255, 248, 240)
 	lineLabel.Position = UDim2.new(0, 0, 0.38, 0)
 	lineLabel.Size = UDim2.new(1, 0, 0.62, 0)
-	lineLabel.Font = Enum.Font.GothamMedium
+	lineLabel.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
 	lineLabel.TextScaled = true
 	lineLabel.TextWrapped = true
 	lineLabel.TextColor3 = Color3.fromRGB(120, 72, 92)

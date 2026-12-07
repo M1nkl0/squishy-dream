@@ -11,8 +11,8 @@ local MinigameRules = {}
 
 MinigameRules.GAMES = {
 	{ id = "obby", name = "Sky Climb", blurb = "Climb around the fountain into the sky. The top gives 5 hearts, once." },
-	{ id = "guess", name = "Guess Who?", blurb = "Find the secret squishy. Play free, or stake coins. A friend can set the secret, or the café cat can." },
-	{ id = "sudoku", name = "Sudoku", blurb = "A gentle 4×4 puzzle. Fill it alone, or share a board with a friend." },
+	{ id = "guess", name = "Guess Who?", blurb = "Flip the board with yes or no questions, then pick the secret card." },
+	{ id = "sudoku", name = "Sudoku", blurb = "A medium 6×6. Fill each row, column and box with 1–6." },
 }
 
 local ANIMAL = { bear = true, birdie = true, bunny = true, cat = true, chick = true, seal = true, teddy = true, paw = true }
@@ -46,24 +46,36 @@ function MinigameRules.traits(moldId: string, colorId: string): { [string]: bool
 	}
 end
 
--- Eight different molds, each with a colour and three yes/no traits.
-function MinigameRules.makeBoard(rng: Random): { any }
+-- Face-up cards, like the Milton Bradley board. 24 on a wide screen, 16 on a phone.
+function MinigameRules.makeBoard(rng: Random, count: number?): { any }
+	local want = count or 24
+	if want < 16 then
+		want = 16
+	elseif want > 24 then
+		want = 24
+	end
 	local molds = {}
-	for _, m in Catalog.Molds do
+	for _, m in Catalog.shop("Molds") do
 		table.insert(molds, m.id)
 	end
 	shuffle(rng, molds)
 	local board = {}
-	for i = 1, math.min(8, #molds) do
+	local i = 0
+	while #board < want do
+		i += 1
+		local mold = molds[((i - 1) % #molds) + 1]
 		local color = Catalog.Colors[rng:NextInteger(1, #Catalog.Colors)]
-		local traits = MinigameRules.traits(molds[i], color.id)
+		local traits = MinigameRules.traits(mold, color.id)
 		table.insert(board, {
-			mold = molds[i],
+			mold = mold,
 			color = color.id,
 			animal = traits.animal,
 			food = traits.food,
 			warm = traits.warm,
 		})
+		if i > want * 3 then
+			break
+		end
 	end
 	return board
 end
@@ -93,24 +105,24 @@ function MinigameRules.gameById(id: string): any
 	return nil
 end
 
--- 4×4 sudoku. `puzzle` has 0 for an empty cell. `solution` is the filled grid.
+-- 6×6 sudoku with six 2×3 boxes. Medium leaves 15 givens (about 14–16).
+local SUDOKU = 6
+
 function MinigameRules.makeSudoku(rng: Random): ({ { number } }, { { number } })
-	local grid = {
-		{ 0, 0, 0, 0 },
-		{ 0, 0, 0, 0 },
-		{ 0, 0, 0, 0 },
-		{ 0, 0, 0, 0 },
-	}
+	local grid = {}
+	for r = 1, SUDOKU do
+		grid[r] = { 0, 0, 0, 0, 0, 0 }
+	end
 	local function ok(r: number, c: number, n: number): boolean
-		for i = 1, 4 do
+		for i = 1, SUDOKU do
 			if grid[r][i] == n or grid[i][c] == n then
 				return false
 			end
 		end
 		local br = math.floor((r - 1) / 2) * 2
-		local bc = math.floor((c - 1) / 2) * 2
+		local bc = math.floor((c - 1) / 3) * 3
 		for rr = br + 1, br + 2 do
-			for cc = bc + 1, bc + 2 do
+			for cc = bc + 1, bc + 3 do
 				if grid[rr][cc] == n then
 					return false
 				end
@@ -119,12 +131,12 @@ function MinigameRules.makeSudoku(rng: Random): ({ { number } }, { { number } })
 		return true
 	end
 	local function fill(pos: number): boolean
-		if pos == 16 then
+		if pos == SUDOKU * SUDOKU then
 			return true
 		end
-		local r = math.floor(pos / 4) + 1
-		local c = (pos % 4) + 1
-		local nums = { 1, 2, 3, 4 }
+		local r = math.floor(pos / SUDOKU) + 1
+		local c = (pos % SUDOKU) + 1
+		local nums = { 1, 2, 3, 4, 5, 6 }
 		shuffle(rng, nums)
 		for _, n in nums do
 			if ok(r, c, n) then
@@ -141,34 +153,59 @@ function MinigameRules.makeSudoku(rng: Random): ({ { number } }, { { number } })
 	local solution = {}
 	local puzzle = {}
 	local holes = {}
-	for r = 1, 4 do
-		solution[r] = { grid[r][1], grid[r][2], grid[r][3], grid[r][4] }
-		puzzle[r] = { grid[r][1], grid[r][2], grid[r][3], grid[r][4] }
-		for c = 1, 4 do
+	for r = 1, SUDOKU do
+		solution[r] = { grid[r][1], grid[r][2], grid[r][3], grid[r][4], grid[r][5], grid[r][6] }
+		puzzle[r] = { grid[r][1], grid[r][2], grid[r][3], grid[r][4], grid[r][5], grid[r][6] }
+		for c = 1, SUDOKU do
 			table.insert(holes, { r, c })
 		end
 	end
 	shuffle(rng, holes)
-	for i = 1, 8 do
+	for i = 1, 21 do
 		local cell = holes[i]
 		puzzle[cell[1]][cell[2]] = 0
 	end
 	return puzzle, solution
 end
 
+function MinigameRules.sudokuConflict(grid: { { number } }, r: number, c: number): boolean
+	local n = grid[r] and grid[r][c]
+	if type(n) ~= "number" or n < 1 then
+		return false
+	end
+	for i = 1, SUDOKU do
+		if i ~= c and grid[r][i] == n then
+			return true
+		end
+		if i ~= r and grid[i][c] == n then
+			return true
+		end
+	end
+	local br = math.floor((r - 1) / 2) * 2
+	local bc = math.floor((c - 1) / 3) * 3
+	for rr = br + 1, br + 2 do
+		for cc = bc + 1, bc + 3 do
+			if (rr ~= r or cc ~= c) and grid[rr][cc] == n then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function MinigameRules.sudokuSolved(puzzle: { { number } }, attempt: any): boolean
-	if type(attempt) ~= "table" then
+	if type(attempt) ~= "table" or type(puzzle) ~= "table" then
 		return false
 	end
 	local grid = {}
-	for r = 1, 4 do
-		if type(attempt[r]) ~= "table" then
+	for r = 1, SUDOKU do
+		if type(attempt[r]) ~= "table" or type(puzzle[r]) ~= "table" then
 			return false
 		end
 		grid[r] = {}
-		for c = 1, 4 do
+		for c = 1, SUDOKU do
 			local n = attempt[r][c]
-			if type(n) ~= "number" or n ~= math.floor(n) or n < 1 or n > 4 then
+			if type(n) ~= "number" or n ~= math.floor(n) or n < 1 or n > SUDOKU then
 				return false
 			end
 			if puzzle[r][c] ~= 0 and puzzle[r][c] ~= n then
@@ -177,30 +214,9 @@ function MinigameRules.sudokuSolved(puzzle: { { number } }, attempt: any): boole
 			grid[r][c] = n
 		end
 	end
-	local function seenOk(nums: { number }): boolean
-		local seen = {}
-		for _, n in nums do
-			if seen[n] then
-				return false
-			end
-			seen[n] = true
-		end
-		return true
-	end
-	for i = 1, 4 do
-		if not seenOk(grid[i]) or not seenOk({ grid[1][i], grid[2][i], grid[3][i], grid[4][i] }) then
-			return false
-		end
-	end
-	for br = 0, 1 do
-		for bc = 0, 1 do
-			local box = {}
-			for r = 1, 2 do
-				for c = 1, 2 do
-					table.insert(box, grid[br * 2 + r][bc * 2 + c])
-				end
-			end
-			if not seenOk(box) then
+	for r = 1, SUDOKU do
+		for c = 1, SUDOKU do
+			if MinigameRules.sudokuConflict(grid, r, c) then
 				return false
 			end
 		end

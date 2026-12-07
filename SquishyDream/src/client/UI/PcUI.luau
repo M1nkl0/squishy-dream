@@ -62,11 +62,31 @@ vpCam.Parent = viewport
 viewport.CurrentCamera = vpCam
 vpCam.CFrame = CFrame.lookAt(Vector3.new(0, 1.6, 5.2), Vector3.new(0, 0.95, 0))
 
-local npcTitle = Kit.text({ Position = UDim2.fromOffset(250, 14), Size = UDim2.new(1, -264, 0, 34), Text = "", TextSize = 26, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.pinkHot, Parent = detail })
-local npcMsg = Kit.text({ Position = UDim2.fromOffset(250, 50), Size = UDim2.new(1, -264, 0, 44), Text = "", TextSize = 15, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.textSoft, Parent = detail })
-local reqs = Kit.text({ Position = UDim2.fromOffset(250, 96), Size = UDim2.new(1, -264, 0, 150), Text = "", TextSize = 15, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = detail })
-local payLabel = Kit.text({ Position = UDim2.fromOffset(14, 250), Size = UDim2.new(1, -28, 0, 40), Text = "", TextSize = 28, TextColor3 = T.lemonDeep, Parent = detail })
-local hint = Kit.text({ Position = UDim2.fromOffset(14, 290), Size = UDim2.new(1, -28, 0, 52), Text = "", TextSize = 14, FontFace = Kit.FontBody, TextColor3 = T.textSoft, Parent = detail })
+local column = Kit.new("Frame", {
+	Name = "Copy",
+	Position = UDim2.fromOffset(248, 14),
+	Size = UDim2.new(1, -262, 1, -96),
+	BackgroundTransparency = 1,
+	Parent = detail,
+})
+Kit.list(Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Left).Parent = column
+local npcTitle = Kit.text({ Size = UDim2.new(1, 0, 0, 36), Text = "", TextSize = 26, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.pinkHot, LayoutOrder = 1, Parent = column })
+local npcMsg = Kit.text({ Size = UDim2.new(1, 0, 0, 56), Text = "", TextSize = 24, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.textSoft, LayoutOrder = 2, Parent = column })
+local wishScroll = Kit.new("ScrollingFrame", {
+	Name = "Wishes",
+	Size = UDim2.new(1, 0, 0, 120),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	ScrollBarImageColor3 = T.pink,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	LayoutOrder = 3,
+	Parent = column,
+}) :: ScrollingFrame
+local reqs = Kit.text({ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", TextSize = 24, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = wishScroll })
+local payLabel = Kit.text({ Size = UDim2.new(1, 0, 0, 36), Text = "", TextSize = 28, TextColor3 = T.lemonDeep, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 4, Parent = column })
+local hint = Kit.text({ Size = UDim2.new(1, 0, 0, 72), Text = "", TextSize = 24, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.textSoft, LayoutOrder = 5, Parent = column })
 local acceptBtn = Kit.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(280, 60), Text = "Accept Order ♡", TextSize = 26, BackgroundColor3 = T.pinkHot, Parent = detail })
 local emptyLabel = Kit.text({ Size = UDim2.fromScale(1, 1), Text = "No orders right now…", TextSize = 22, Visible = false, Parent = detail })
 
@@ -126,8 +146,9 @@ local function render()
 	-- active session banner
 	if s.session then
 		local o = s.session.order
-		local card = Kit.panel({ Size = UDim2.new(1, -10, 0, 120), BackgroundColor3 = T.mint, StrokeColor = T.mintDeep, LayoutOrder = 0, Parent = list })
-		Kit.text({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 50), Text = "In progress: " .. tostring(o.npc) .. "'s " .. orderSummary(o), TextSize = 17, TextColor3 = T.mintDeep, Parent = card })
+		local card = Kit.panel({ Size = UDim2.new(1, -10, 0, 140), BackgroundColor3 = T.mint, StrokeColor = T.mintDeep, LayoutOrder = 0, Parent = list })
+		card.ClipsDescendants = true
+		Kit.text({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 64), Text = "In progress: " .. tostring(o.npc) .. "'s " .. orderSummary(o), TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.mintDeep, Parent = card })
 		Kit.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(230, 46), Text = "Continue crafting →", TextSize = 19, BackgroundColor3 = T.mintDeep, Parent = card }, function()
 			transitioningToBench = true
 			win.close()
@@ -155,26 +176,28 @@ local function render()
 		if isSel then
 			selected = o
 		end
+		local ft = featuredText(o)
 		local card = Kit.new("TextButton", {
 			Text = "",
 			AutoButtonColor = false,
-			Size = UDim2.new(1, -10, 0, 86),
+			Size = UDim2.new(1, -10, 0, ft and 156 or 120),
 			BackgroundColor3 = isSel and T.pinkSoft or T.white,
+			ClipsDescendants = true,
 			LayoutOrder = i,
 			Parent = list,
 		}) :: TextButton
 		Kit.corner(16).Parent = card
 		Kit.stroke(isSel and T.pinkHot or T.pinkSoft, isSel and 4 or 2).Parent = card
-		local avatar = Kit.new("Frame", { Position = UDim2.fromOffset(10, 13), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = o.color and SquishyBuilder.paletteColor(o.color) or T.lavender, Parent = card })
+		local avatar = Kit.new("Frame", { Position = UDim2.fromOffset(10, 16), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = o.color and SquishyBuilder.paletteColor(o.color) or T.lavender, Parent = card })
 		Kit.corner(30).Parent = avatar
 		Kit.text({ Size = UDim2.fromScale(1, 1), Text = string.sub(o.npc, 1, 1), TextSize = 30, TextColor3 = T.white, Parent = avatar })
-		Kit.text({ Position = UDim2.fromOffset(80, 8), Size = UDim2.new(1, -90, 0, 26), Text = o.npc, TextSize = 21, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
-		Kit.text({ Position = UDim2.fromOffset(80, 34), Size = UDim2.new(1, -90, 0, 20), Text = orderSummary(o), TextSize = 14, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.textSoft, Parent = card })
-		Kit.text({ Position = UDim2.fromOffset(80, 56), Size = UDim2.new(1, -90, 0, 22), Text = Kit.formatCoins(o.payment) .. " coins", TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.lemonDeep, Parent = card })
-		local ft = featuredText(o)
+		Kit.text({ Position = UDim2.fromOffset(80, 8), Size = UDim2.new(1, -92, 0, 32), Text = o.npc, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+		Kit.text({ Position = UDim2.fromOffset(80, 40), Size = UDim2.new(1, -92, 0, 40), Text = orderSummary(o), TextSize = 24, FontFace = Kit.FontBody, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.textSoft, Parent = card })
+		Kit.text({ Position = UDim2.fromOffset(80, 82), Size = UDim2.new(1, -92, 0, 28), Text = Kit.formatCoins(o.payment) .. " coins", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.lemonDeep, Parent = card })
 		if ft then
-			local chip = Kit.panel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(150, 22), BackgroundColor3 = T.lemon, StrokeColor = T.lemonDeep, StrokeThickness = 2, Radius = 11, Parent = card })
-			Kit.text({ Size = UDim2.fromScale(1, 1), Text = ft, TextSize = 11, FontFace = Kit.FontBold, TextColor3 = T.text, Parent = chip })
+			local chip = Kit.panel({ Position = UDim2.fromOffset(80, 114), Size = UDim2.new(1, -92, 0, 32), BackgroundColor3 = T.lemon, StrokeColor = T.lemonDeep, StrokeThickness = 2, Radius = 11, Parent = card })
+			chip.ClipsDescendants = true
+			Kit.text({ Size = UDim2.fromScale(1, 1), Text = ft, TextSize = 24, FontFace = Kit.FontBold, TextColor3 = T.text, Parent = chip })
 		end
 		card.Activated:Connect(function()
 			selectedId = o.id

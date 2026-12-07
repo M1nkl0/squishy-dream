@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Sounds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sounds"))
 local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net"))
@@ -41,7 +42,8 @@ State.init()
 task.spawn(Audio.startWorld)
 task.spawn(Hud.createWorldLabels)
 SettingsUI.setMusicAvailable(Sounds.Music.id ~= "")
-SettingsUI.onTutorial(Hud.showTutorial)
+-- Tutorial replay from settings is disabled for now. Hud.showTutorial stays in place.
+-- SettingsUI.onTutorial(Hud.showTutorial)
 
 task.spawn(CafeController.start)
 task.spawn(CarryController.start)
@@ -165,12 +167,44 @@ local function enterGame()
 	Hud.setVisible(true)
 	CameraController.toThirdPerson(1.4)
 	local s = State.data
-	if player:GetAttribute("SD_ShowTutorial") or (s.ready and s.tutorialDone == false) then
-		task.wait(0.6)
-		Hud.showTutorial()
-	elseif s.ready and (s.storeName == nil or s.storeName == "") then
+	-- Tutorial overlay is disabled for now. Hud.showTutorial and FinishTutorial stay in place.
+	-- if player:GetAttribute("SD_ShowTutorial") or (s.ready and s.tutorialDone == false) then
+	-- 	task.wait(0.6)
+	-- 	Hud.showTutorial()
+	-- elseif s.ready and (s.storeName == nil or s.storeName == "") then
+	if s.ready and (s.storeName == nil or s.storeName == "") then
 		NameShopUI.open()
 	end
+end
+
+if UserInputService.TouchEnabled then
+	local jumpGui = Instance.new("ScreenGui")
+	jumpGui.Name = "TouchJump"
+	jumpGui.ResetOnSpawn = false
+	jumpGui.DisplayOrder = 20
+	jumpGui.Parent = player:WaitForChild("PlayerGui")
+	local jump = Instance.new("TextButton")
+	jump.Name = "Jump"
+	jump.AnchorPoint = Vector2.new(1, 1)
+	jump.Position = UDim2.new(1, -24, 1, -28)
+	jump.Size = UDim2.fromOffset(88, 88)
+	jump.BackgroundColor3 = Color3.fromRGB(255, 214, 120)
+	jump.Text = "Jump"
+	jump.TextSize = 22
+	jump.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	jump.TextColor3 = Color3.fromRGB(120, 72, 92)
+	jump.AutoButtonColor = true
+	jump.Parent = jumpGui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = jump
+	jump.Activated:Connect(function()
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.Jump = true
+		end
+	end)
 end
 
 if player:GetAttribute("SD_MenuClosed") then

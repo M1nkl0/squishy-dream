@@ -31,8 +31,8 @@ Kit.Theme = {
 }
 
 Kit.Font = Font.new("rbxasset://fonts/families/FredokaOne.json")
-Kit.FontBody = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
-Kit.FontBold = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold)
+Kit.FontBody = Font.new("rbxasset://fonts/families/FredokaOne.json")
+Kit.FontBold = Font.new("rbxasset://fonts/families/FredokaOne.json")
 
 type Props = { [string]: any }
 
@@ -91,14 +91,24 @@ function Kit.text(props: Props): TextLabel
 		FontFace = Kit.Font,
 		TextColor3 = Kit.Theme.text,
 		TextScaled = false,
-		TextSize = 20,
+		TextSize = 24,
 		TextWrapped = true,
 		RichText = true,
 	}
 	for k, v in props do
 		defaults[k] = v
 	end
-	return Kit.new("TextLabel", defaults)
+	if type(defaults.TextSize) == "number" and defaults.TextSize < 24 then
+		defaults.TextSize = 24
+	end
+	local label = Kit.new("TextLabel", defaults)
+	if defaults.TextScaled == true then
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MinTextSize = 24
+		cap.MaxTextSize = 72
+		cap.Parent = label
+	end
+	return label
 end
 
 -- Rounded "candy" panel
@@ -131,7 +141,7 @@ function Kit.button(props: Props, onClick: (() -> ())?): TextButton
 		AutoButtonColor = false,
 		FontFace = Kit.Font,
 		TextColor3 = Kit.Theme.white,
-		TextSize = 22,
+		TextSize = 28,
 		TextWrapped = true,
 		Size = UDim2.fromOffset(180, 52),
 		Text = "Button",
@@ -141,6 +151,12 @@ function Kit.button(props: Props, onClick: (() -> ())?): TextButton
 		if k ~= "StrokeColor" and k ~= "Radius" then
 			defaults[k] = v
 		end
+	end
+	if type(defaults.TextSize) == "number" and defaults.TextSize < 28 then
+		defaults.TextSize = 28
+	end
+	if typeof(defaults.Size) == "UDim2" and defaults.Size.Y.Scale == 0 and defaults.Size.Y.Offset > 0 and defaults.Size.Y.Offset < 44 then
+		defaults.Size = UDim2.new(defaults.Size.X.Scale, defaults.Size.X.Offset, 0, 44)
 	end
 	local b = Kit.new("TextButton", defaults) :: TextButton
 	Kit.corner(props.Radius or 26).Parent = b

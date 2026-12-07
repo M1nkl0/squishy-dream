@@ -173,7 +173,7 @@ end
 local function ownedList(category: string, owned: { [string]: boolean }, filter: ((any) -> boolean)?): { string }
 	local list = {}
 	for _, item in (Catalog :: any)[category] do
-		if Catalog.isOwned(owned, category, item.id) and item.id ~= "none" and (not filter or filter(item)) then
+		if item.hidden ~= true and Catalog.isOwned(owned, category, item.id) and item.id ~= "none" and (not filter or filter(item)) then
 			table.insert(list, item.id)
 		end
 	end

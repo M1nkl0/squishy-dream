@@ -8,6 +8,9 @@
       },
       "AssetLibrary": {
         "$path": "assets/AssetLibrary.rbxmx"
+      },
+      "NatureLibrary": {
+        "$path": "assets/NatureLibrary.rbxm"
       }
     },
     "ServerScriptService": {

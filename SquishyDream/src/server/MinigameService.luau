@@ -158,15 +158,19 @@ local function leaveRoom(player: Player)
 end
 
 local function blankAttempt(): { { number } }
-	return { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } }
+	local grid = {}
+	for r = 1, 6 do
+		grid[r] = { 0, 0, 0, 0, 0, 0 }
+	end
+	return grid
 end
 
 local function copyPuzzle(puzzle: { { number } }, attempt: { { number } }): { { number } }
 	local grid = {}
-	for r = 1, 4 do
+	for r = 1, #puzzle do
 		grid[r] = {}
-		for c = 1, 4 do
-			grid[r][c] = puzzle[r][c] ~= 0 and puzzle[r][c] or attempt[r][c]
+		for c = 1, #puzzle[r] do
+			grid[r][c] = puzzle[r][c] ~= 0 and puzzle[r][c] or (attempt[r] and attempt[r][c] or 0)
 		end
 	end
 	return grid
@@ -180,7 +184,7 @@ function MinigameService.playerRemoving(player: Player)
 	leaveRoom(player)
 end
 
-local function startAiGuess(player: Player, stake: boolean): { [string]: any }
+local function startAiGuess(player: Player, stake: boolean, count: number): { [string]: any }
 	if not allowed(player, "guess") then
 		return { ok = false, err = "Guess Who isn't this hour's game.", needChoice = true }
 	end
@@ -197,7 +201,10 @@ local function startAiGuess(player: Player, stake: boolean): { [string]: any }
 		profile.data.coins -= cost
 		DataService.markDirty(player)
 	end
-	local board = MinigameRules.makeBoard(Random.new())
+	if count ~= 16 then
+		count = 24
+	end
+	local board = MinigameRules.makeBoard(Random.new(), count)
 	guesses[player] = {
 		kind = "ai",
 		stake = cost,
@@ -206,7 +213,7 @@ local function startAiGuess(player: Player, stake: boolean): { [string]: any }
 		asks = 0,
 	}
 	sync(player)
-	return { ok = true, board = board, asksLeft = 5, stake = cost }
+	return { ok = true, board = board, asksLeft = 3, stake = cost }
 end
 
 local function ask(player: Player, questionId: any): { [string]: any }
@@ -214,7 +221,7 @@ local function ask(player: Player, questionId: any): { [string]: any }
 	if not g or not g.secret then
 		return { ok = false, err = "Start a game first." }
 	end
-	if g.asks >= 5 then
+	if g.asks >= 3 then
 		return { ok = false, err = "No questions left — time to guess." }
 	end
 	if g.kind == "friend" and not g.secret then
@@ -228,7 +235,7 @@ local function ask(player: Player, questionId: any): { [string]: any }
 		return { ok = false, err = "Unknown question." }
 	end
 	g.asks += 1
-	return { ok = true, answer = answer, left = left, asksLeft = 5 - g.asks }
+	return { ok = true, answer = answer, left = left, asksLeft = 3 - g.asks }
 end
 
 local function finishGuess(player: Player, won: boolean): { [string]: any }
@@ -287,7 +294,8 @@ function MinigameService.action(player: Player, action: any, payload: any): { [s
 			choice = MinigameService.hasChoice(player),
 		}
 	elseif action == "startGuess" then
-		return startAiGuess(player, payload.stake == true)
+		local cards = (type(payload.count) == "number" and payload.count < 20) and 16 or 24
+		return startAiGuess(player, payload.stake == true, cards)
 	elseif action == "ask" then
 		return ask(player, payload.question)
 	elseif action == "guess" then
@@ -301,7 +309,7 @@ function MinigameService.action(player: Player, action: any, payload: any): { [s
 		local code = makeCode()
 		local room: Room = { code = code, kind = kind, host = player, guest = nil, asks = 0, stake = 0 }
 		if kind == "guess" then
-			room.board = MinigameRules.makeBoard(Random.new())
+			room.board = MinigameRules.makeBoard(Random.new(), 24)
 			guesses[player] = {
 				kind = "friend",
 				stake = 0,
@@ -387,7 +395,7 @@ function MinigameService.action(player: Player, action: any, payload: any): { [s
 		local r = type(payload.r) == "number" and math.floor(payload.r) or 0
 		local c = type(payload.c) == "number" and math.floor(payload.c) or 0
 		local n = type(payload.n) == "number" and math.floor(payload.n) or 0
-		if r < 1 or r > 4 or c < 1 or c > 4 or n < 0 or n > 4 then
+		if r < 1 or r > 6 or c < 1 or c > 6 or n < 0 or n > 6 then
 			return { ok = false, err = "That cell is off the board." }
 		end
 		local code = roomOf[player]
