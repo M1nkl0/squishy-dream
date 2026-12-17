@@ -5,7 +5,7 @@
 
 	offers   : orders waiting on the PC (listed payment fixed at generation)
 	session  : the one order a player is crafting right now
-	           stage ∈ Base → Mix → Mold → Trim → Coat → Decorate → Finished
+	           stage ∈ Base → Mix → Mold → Trim → Coat → Finished
 
 	Players choose freely; wishes (★) are only compared at shipping time and
 	the payout follows OrderRules.payout (always shown before shipping).

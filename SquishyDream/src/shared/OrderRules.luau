@@ -6,10 +6,10 @@
 	offline. No Roblox services are used here.
 
 	Orders carry optional ★ wishes (mold, color, base, texture, scent, coating,
-	face, topper, wrap). The player is free to choose anything they own; the
-	listed payment is paid in full when every ★ wish is followed, and each
-	ignored wish lowers it by Config.MISSED_WISH_PENALTY (never below
-	Config.MIN_PAY_FRACTION). The exact amount is always shown before shipping.
+	wrap). Faces/toppers are baked into molds – not player-picked. The player is
+	free to choose anything they own; the listed payment is paid in full when
+	every ★ wish is followed, and each ignored wish lowers it by
+	Config.MISSED_WISH_PENALTY (never below Config.MIN_PAY_FRACTION).
 ]]
 
 local Catalog = require(script.Parent.Catalog)
@@ -17,7 +17,7 @@ local Config = require(script.Parent.Config)
 
 local OrderRules = {}
 
-OrderRules.STAGES = { "Base", "Mix", "Mold", "Trim", "Coat", "Decorate" }
+OrderRules.STAGES = { "Base", "Mix", "Mold", "Trim", "Coat" }
 OrderRules.FINISHED = "Finished"
 
 export type Order = {
@@ -32,8 +32,6 @@ export type Order = {
 	texture: string?,
 	scent: string?,
 	coating: string?,
-	face: string?,
-	topper: string?,
 	wrap: string?,
 	[string]: any,
 }
@@ -63,8 +61,6 @@ local WISH_WEIGHTS: { [string]: number } = {
 	base = 0.3,
 	texture = 0.3,
 	scent = 0.35,
-	topper = 0.35,
-	face = 0.45, -- only when the wished mold is faceless
 	wrap = 0.3,
 }
 
@@ -197,11 +193,11 @@ function OrderRules.generate(rng: Random, owned: { [string]: boolean }, level: n
 		local order: Order = {
 			id = "O" .. tostring(serial),
 			npc = "Hana",
-			message = "My first squishy! A sakura-pink bear with a happy face, please ♡",
+			message = "My first squishy! A sakura-pink bear with a clear gloss, please ♡",
 			payment = 0,
 			mold = "bear",
 			color = "sakura",
-			face = "happy",
+			coating = "gloss",
 		}
 		order.payment = OrderRules.computePayment(order, level)
 		return order
@@ -229,18 +225,12 @@ function OrderRules.generate(rng: Random, owned: { [string]: boolean }, level: n
 			order.message = "I heard you can make things with " .. item.name .. " now – may I have one? ♡"
 		end
 	end
-	-- a face wish needs a faceless mold
-	if order.face and not order.mold then
-		set("mold", "Molds", pick(rng, ownedList("Molds", owned, function(it)
-			return it.faceless == true
-		end)))
-	end
 	if not order.mold and rng:NextNumber() < WISH_WEIGHTS.mold then
 		set("mold", "Molds", pick(rng, ownedList("Molds", owned)))
 	end
 	-- other wishes: 1..3 extra on top of the mold, more at higher levels
 	local extras = rng:NextInteger(1, 2) + (level >= 3 and 1 or 0)
-	local fields = { "coating", "color", "base", "texture", "scent", "topper", "face", "wrap" }
+	local fields = { "coating", "color", "base", "texture", "scent", "wrap" }
 	-- shuffle
 	for i = #fields, 2, -1 do
 		local j = rng:NextInteger(1, i)
@@ -253,15 +243,7 @@ function OrderRules.generate(rng: Random, owned: { [string]: boolean }, level: n
 		end
 		if (order :: any)[field] == nil and rng:NextNumber() < WISH_WEIGHTS[field] * 1.6 then
 			local cat = Catalog.categoryForField(field) :: string
-			local id: string? = nil
-			if field == "face" then
-				local mold = order.mold and Catalog.get("Molds", order.mold)
-				if mold and mold.faceless then
-					id = pick(rng, ownedList("Faces", owned))
-				end
-			else
-				id = pick(rng, ownedList(cat, owned))
-			end
+			local id = pick(rng, ownedList(cat, owned))
 			if id then
 				set(field, cat, id)
 				added += 1
@@ -338,19 +320,6 @@ function OrderRules.validateStage(stage: string, payload: any, owned: { [string]
 			return false, err, nil
 		end
 		return true, nil, { coating = payload.coating }
-	elseif stage == "Decorate" then
-		local face = payload.face
-		local topper = payload.topper
-		local err = need("Faces", face) or need("Toppers", topper)
-		if err then
-			return false, err, nil
-		end
-		local moldId = choicesSoFar and choicesSoFar.mold
-		local mold = moldId and Catalog.get("Molds", moldId)
-		if face ~= "none" and not (mold and mold.faceless) then
-			face = "none" -- this mold already has its own face
-		end
-		return true, nil, { face = face, topper = topper }
 	end
 	return false, "Unknown stage.", nil
 end

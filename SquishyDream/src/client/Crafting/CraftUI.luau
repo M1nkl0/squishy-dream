@@ -49,7 +49,6 @@ local STAGE_LABELS = {
 	{ "Mold", "Mold" },
 	{ "Trim", "Trim" },
 	{ "Coat", "Coat" },
-	{ "Decorate", "Decorate" },
 	{ "Finished", "Pack & Ship" },
 }
 
@@ -99,7 +98,7 @@ function CraftUI.build(order: any, onLeave: () -> ()): UI
 	for i, s in STAGE_LABELS do
 		local pill = Kit.panel({
 			Name = s[1],
-			Size = UDim2.fromOffset(i == #STAGE_LABELS and 130 or (s[1] == "Decorate" and 108 or 92), 34),
+			Size = UDim2.fromOffset(i == #STAGE_LABELS and 130 or 92, 34),
 			BackgroundColor3 = T.cream,
 			StrokeThickness = 2,
 			Radius = 17,

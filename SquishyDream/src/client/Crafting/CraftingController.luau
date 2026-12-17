@@ -10,7 +10,6 @@
 	  Trim   : turntable – swipe across each piece of excess silicone that
 	           hugs the squishy's edge until it is cut off
 	  Coat   : pick a coating → pour while the squishy turns → rub to polish
-	  Decorate: face (faceless molds) + topper
 	  Finished: squeeze, pick wrapping + ribbon, ship (exact pay shown)
 
 	Free choice: nothing is pre-selected and nothing is blocked. ★ marks what
@@ -93,7 +92,6 @@ local SHOTS = {
 	Coat = { Vector3.new(0, 3.3, 5.2), Vector3.new(0, 1.3, 0) },
 	Demold = { Vector3.new(0, 3.6, 5.2), Vector3.new(0, 0.6, 0) },
 	Polish = { Vector3.new(0, 2.3, 3.6), Vector3.new(0, 0.95, 0) },
-	Decorate = { Vector3.new(0, 2.3, 3.5), Vector3.new(0, 1.0, 0) },
 	Finished = { Vector3.new(0.6, 2.7, 4.8), Vector3.new(0.6, 0.9, 0) },
 }
 
@@ -1469,77 +1467,7 @@ local function stageCoat(myToken: number): boolean
 end
 
 --------------------------------------------------------------------------------
--- STAGE 6: decorate – face (faceless molds) + topper
---------------------------------------------------------------------------------
-local function stageDecorate(myToken: number): boolean
-	local ui = ctx.ui
-	local order = ctx.order
-	local choice = ctx.choices
-	local squishy: Model = ctx.squishy
-	CraftUI.setStage(ui, "Decorate")
-	CraftUI.setInstruction(ui, "Decorate your squishy", "Add a cute face and a topper – or keep it simple ♡")
-	shot("Decorate", 0.7)
-	local mold = Catalog.get("Molds", choice.mold)
-	local faceless = mold and mold.faceless
-	if faceless then
-		choice.face = nil
-	else
-		choice.face = "none"
-	end
-	choice.topper = nil
-	local function refresh3D()
-		SquishyBuilder.applyDecor(squishy, choice.face, choice.topper)
-		placeSquishy()
-	end
-	local specs: { any } = {}
-	if faceless then
-		table.insert(specs, { title = "Face", cat = "Faces", items = Catalog.Faces, wished = order.face, get = function()
-			return choice.face
-		end, set = function(id)
-			choice.face = id
-		end })
-	else
-		table.insert(specs, { note = "This mold already has its own cute face ♡" })
-	end
-	table.insert(specs, { title = "Topper", cat = "Toppers", items = Catalog.Toppers, wished = order.topper, get = function()
-		return choice.topper
-	end, set = function(id)
-		choice.topper = id
-	end })
-	renderPicker("Decorations", specs, refresh3D)
-	local pressed = confirmButton("Decorate  ✓")
-	while true do
-		if not waitUntil(myToken, pressed) then
-			return false
-		end
-		local list = { { cat = "Toppers", id = choice.topper, label = "topper (or No Topper)" } }
-		if faceless then
-			table.insert(list, 1, { cat = "Faces", id = choice.face, label = "face (or No Face)" })
-		end
-		if checkUsable(list) then
-			break
-		end
-	end
-	CraftUI.clearActions(ui)
-	ui.picker.Visible = false
-	CraftUI.updateWishes(ui, order, choice)
-	Fx.burst(squishyCF():PointToWorldSpace(Vector3.new(0, 1.6, 0)), Color3.fromRGB(255, 220, 240), 16)
-	Audio.play("Sparkle", 0.05)
-	-- happy little bounce
-	animate(myToken, 0.5, function(a)
-		local b = math.sin(a * math.pi * 2) * (1 - a) * 0.1
-		SquishyBuilder.applySquash(squishy, Vector3.new(1 - b * 0.4, 1 + b, 1 - b * 0.4))
-	end)
-	SquishyBuilder.applySquash(squishy, Vector3.new(1, 1, 1))
-	local ok, err = submit(myToken, "Decorate", { face = choice.face or "none", topper = choice.topper })
-	if not ok and err then
-		State.toast(err, "warn")
-	end
-	return ok
-end
-
---------------------------------------------------------------------------------
--- STAGE 7: finished – squeeze, wrap & ship
+-- Finished – squeeze, wrap & ship
 --------------------------------------------------------------------------------
 local function squeeze(myToken: number)
 	if ctx.squeezing or not ctx.squishy then
@@ -1592,7 +1520,7 @@ local function stageFinish(myToken: number): boolean
 			return
 		end
 		local missed = 0
-		local matched, total, missList = OrderRules.matchWishes(order, { mold = choice.mold, color = choice.color, base = choice.base, texture = choice.texture, scent = choice.scent, coating = choice.coating, face = choice.face, topper = choice.topper, wrap = choice.wrap })
+		local matched, total, missList = OrderRules.matchWishes(order, { mold = choice.mold, color = choice.color, base = choice.base, texture = choice.texture, scent = choice.scent, coating = choice.coating, wrap = choice.wrap })
 		missed = #missList
 		local paid = OrderRules.payout(order.payment, missed)
 		shipButton.Text = "📦  Ship  (+" .. Kit.formatCoins(paid) .. " coins)"
@@ -1903,10 +1831,14 @@ function CraftingController.begin(session: any)
 			Mold = stageMold,
 			Trim = stageTrim,
 			Coat = stageCoat,
-			Decorate = stageDecorate,
 		}
 		-- resuming mid-way: rebuild what earlier stages would have produced
 		local start = ctx.serverStage or "Base"
+		-- Old sessions mid-Decorate jump to Finished packing.
+		if start == "Decorate" then
+			start = OrderRules.FINISHED
+			ctx.serverStage = start
+		end
 		if start ~= "Base" then
 			ctx.bodyColor = ctx.bodyColor or SquishyBuilder.colorFromChoice(ctx.choices.color)
 			local clear = ctx.choices.base == "jelly"
@@ -1923,7 +1855,7 @@ function CraftingController.begin(session: any)
 			elseif start == "Coat" then
 				ctx.squishy = buildSquishy(false, false)
 				placeSquishy()
-			elseif start == "Decorate" then
+			elseif start == OrderRules.FINISHED then
 				ctx.squishy = buildSquishy(true, false)
 				placeSquishy()
 			end

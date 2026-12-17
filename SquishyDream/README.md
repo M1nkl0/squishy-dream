@@ -33,7 +33,7 @@ compiled place; this folder is its source (Rojo layout).
   pour → 3 colour drops → scent drop → pour into bowl) → Mix (stir, pop
   bubbles) → Mold (pick with live preview → pour → press → peel the mold) →
   Trim (turntable, cut each excess piece off) → Coat (preview → pour while it
-  turns → polish to shine) → Decorate (face – every mold takes one – and topper) → Pack
+  turns → polish to shine) → Pack
   (wrap + ribbon preview → squeeze → ship).
 * **Previews**: every option can be previewed even if it is locked; using a
   locked one shows why ("unlock it in the Workshop shop for N coins" / "part
@@ -89,7 +89,8 @@ copy under `SquishyDream/models/`):
 * `sd_nature.py` – nature props FBX. Same `SD_OUT` pattern, or
   `blender --background --python sd_nature.py`.
 * Each model = a colourable Body mesh + small Detail meshes (no built-in
-  faces – the player adds one in the Decorate step). No textures, ~30,000 triangles for all 41 models together
+  faces baked into each mold as Detail parts). No textures; regenerate with
+  `blender --background --python models/sd_models.py` after shape edits
   (squishies 324–2,020 each, tools 108–1,504).
 * To re-import after editing: Studio → Home → Import (scale factor 0.01, enable
   "Insert Using Scene Position"), then run the post-import steps described in
