@@ -95,7 +95,7 @@ Catalog.Molds = ({
 	{ id = "birdie", name = "Birdie", price = 200, value = 9, lib = "birdie", faceless = false },
 	{ id = "toast", name = "Toast", price = 200, value = 9, lib = "toast", faceless = false },
 	{ id = "butter", name = "Butter Block", price = 250, value = 10, lib = "butter", faceless = false },
-	{ id = "cheese", name = "Cheese Wedge", price = 280, value = 10, lib = "cheese", faceless = false },
+	{ id = "cheese", name = "Cheese Cube", price = 280, value = 10, lib = "cheese", faceless = false },
 	{ id = "bunny", name = "Bunny", price = 300, value = 11, lib = "bunny", faceless = false },
 	{ id = "banana", name = "Banana", price = 300, value = 11, lib = "banana", faceless = false },
 	{ id = "cat", name = "Kitty", price = 350, value = 12, lib = "cat", faceless = false },
