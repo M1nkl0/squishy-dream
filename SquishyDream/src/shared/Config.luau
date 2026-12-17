@@ -34,7 +34,6 @@ Config.MIN_STAGE_SECONDS = {
 	Mold = 2.5,
 	Trim = 1.5,
 	Coat = 2.5,
-	Decorate = 0.5,
 }
 
 -- Distance checks (studs) ----------------------------------------------------

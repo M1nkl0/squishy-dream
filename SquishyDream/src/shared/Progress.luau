@@ -16,8 +16,8 @@ export type SquishySpec = {
 	texture: string,
 	scent: string,
 	coating: string,
-	face: string,
-	topper: string,
+	face: string, -- legacy; molds bake faces in now
+	topper: string, -- legacy
 	color: { [string]: any },
 }
 
@@ -71,9 +71,10 @@ function Progress.sanitizeSpec(raw: any): SquishySpec?
 	local texture = id("Textures", raw.texture)
 	local scent = id("Scents", raw.scent)
 	local coating = id("Coatings", raw.coating)
-	local face = id("Faces", raw.face, true)
-	local topper = id("Toppers", raw.topper, true)
-	if not (mold and base and texture and scent and coating and face and topper) then
+	-- Face/topper are optional legacy fields (Decorate stage removed).
+	local face = id("Faces", raw.face, true) or "none"
+	local topper = id("Toppers", raw.topper, true) or "none"
+	if not (mold and base and texture and scent and coating) then
 		return nil
 	end
 	local color = raw.color

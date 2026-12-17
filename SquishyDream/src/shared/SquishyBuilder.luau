@@ -8,7 +8,8 @@
 	Each library part carries a Role attribute: "Body" parts take the player's
 	colour and texture, "Detail" parts (leaves, stems, pads…) keep their look.
 	If a library model is missing, a procedural shape made of primitives is
-	used instead, so the game always works. Faces are added later in Decorate.
+	used instead, so the game always works. Cute faces are baked into each mold
+	as Detail parts (not a separate craft step).
 
 	Model space: the pivot ("Root") sits at the bottom centre, +Y is up and the
 	FACE points toward -Z (the model's LookVector).
@@ -62,9 +63,58 @@ local function _front(cx: number, cy: number, cz: number, sx: number, sy: number
 	return { x, y, cz - (sz / 2) * math.sqrt(k) + (inset or 0.02) }
 end
 
--- Every mold is faceless now (the face is chosen in the Decorate step), so the
--- procedural fallback shapes no longer draw a face of their own.
-local function face(_defs: { PartDef }, _cx: number, _cy: number, _cz: number, _sx: number, _sy: number, _sz: number, _eyeY: number, _eyeDX: number, _opts: { [string]: any }?) end
+-- Soft kawaii face as Detail parts on the front of a procedural body.
+local function face(defs: { PartDef }, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, eyeY: number, eyeDX: number, opts: { [string]: any }?)
+	opts = opts or {}
+	local es = opts.eyeSize or 0.15
+	local blushOn = opts.blush ~= false
+	local mouthOn = opts.mouth ~= false
+	local inset = 0.02
+	local function eye(x: number, y: number, size: number, slot: string)
+		table.insert(defs, {
+			shape = "Ball",
+			size = { size, size * 1.15, size * 0.55 },
+			pos = _front(cx, cy, cz, sx, sy, sz, x, y, inset),
+			slot = slot,
+			role = "Detail",
+		})
+	end
+	eye(cx - eyeDX, eyeY, es, "dark")
+	eye(cx + eyeDX, eyeY, es, "dark")
+	eye(cx - eyeDX - es * 0.18, eyeY + es * 0.28, es * 0.32, "white")
+	eye(cx + eyeDX - es * 0.05, eyeY + es * 0.28, es * 0.32, "white")
+	if blushOn then
+		local by = eyeY - es * 1.15
+		local bd = eyeDX * 1.65
+		table.insert(defs, {
+			shape = "Ball",
+			size = { es * 1.15, es * 0.55, es * 0.28 },
+			pos = _front(cx, cy, cz, sx, sy, sz, cx - bd, by, inset),
+			slot = "blush",
+			role = "Detail",
+		})
+		table.insert(defs, {
+			shape = "Ball",
+			size = { es * 1.15, es * 0.55, es * 0.28 },
+			pos = _front(cx, cy, cz, sx, sy, sz, cx + bd, by, inset),
+			slot = "blush",
+			role = "Detail",
+		})
+	end
+	if mouthOn then
+		local my = eyeY - es * 1.35
+		for _, ox in { -0.06, 0, 0.06 } do
+			local oy = if ox == 0 then -0.02 else 0.015
+			table.insert(defs, {
+				shape = "Ball",
+				size = { 0.07, 0.05, 0.04 },
+				pos = _front(cx, cy, cz, sx, sy, sz, cx + ox, my + oy, inset),
+				slot = "dark",
+				role = "Detail",
+			})
+		end
+	end
+end
 
 local SHAPES: { [string]: () -> { PartDef } } = {}
 
@@ -90,10 +140,84 @@ end
 
 SHAPES.mochi = function()
 	-- Squat rice-cake with a soft top dimple suggested by a slightly lower crown ball.
-	return {
+	local d: { PartDef } = {
 		{ shape = "Ball", size = { 1.85, 0.88, 1.65 }, pos = { 0, 0.42, 0 }, slot = "body", role = "Body" },
 		{ shape = "Ball", size = { 1.35, 0.42, 1.2 }, pos = { 0, 0.72, 0 }, slot = "body", role = "Body" },
 	}
+	face(d, 0, 0.42, 0, 1.85, 0.88, 1.65, 0.55, 0.3, { eyeSize = 0.13 })
+	return d
+end
+
+SHAPES.dumpling = function()
+	-- Plump gyoza: soft crescent body + tiny top pleat bumps, baked smile.
+	local d: { PartDef } = {
+		{ shape = "Ball", size = { 1.85, 1.05, 1.35 }, pos = { 0, 0.52, 0.05 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 1.35, 0.7, 0.95 }, pos = { 0, 0.78, -0.18 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.35, 0.22, 0.28 }, pos = { -0.28, 1.05, -0.35 }, slot = "cream", role = "Detail" },
+		{ shape = "Ball", size = { 0.35, 0.22, 0.28 }, pos = { 0.28, 1.05, -0.35 }, slot = "cream", role = "Detail" },
+		{ shape = "Ball", size = { 0.32, 0.2, 0.26 }, pos = { 0, 1.1, -0.38 }, slot = "cream", role = "Detail" },
+	}
+	face(d, 0, 0.52, 0.05, 1.85, 1.05, 1.35, 0.62, 0.32, { eyeSize = 0.14 })
+	return d
+end
+
+SHAPES.hamster = function()
+	local d: { PartDef } = {
+		{ shape = "Ball", size = { 1.55, 1.35, 1.4 }, pos = { 0, 0.68, 0 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.7, 0.65, 0.55 }, pos = { -0.62, 0.55, -0.35 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.7, 0.65, 0.55 }, pos = { 0.62, 0.55, -0.35 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.42, 0.42, 0.28 }, pos = { -0.48, 1.28, 0.05 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.42, 0.42, 0.28 }, pos = { 0.48, 1.28, 0.05 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.22, 0.16, 0.18 }, pos = { -0.48, 1.3, -0.08 }, slot = "blush", role = "Detail" },
+		{ shape = "Ball", size = { 0.22, 0.16, 0.18 }, pos = { 0.48, 1.3, -0.08 }, slot = "blush", role = "Detail" },
+	}
+	face(d, 0, 0.68, 0, 1.55, 1.35, 1.4, 0.82, 0.28, { eyeSize = 0.13 })
+	return d
+end
+
+SHAPES.axolotl = function()
+	local d: { PartDef } = {
+		{ shape = "Ball", size = { 1.7, 1.15, 1.45 }, pos = { 0, 0.58, 0 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.95, 0.7, 0.85 }, pos = { 0, 0.55, -0.55 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.55, 0.95, 0.22 }, pos = { -0.85, 0.95, 0.05 }, rot = { 0, 0, 25 }, slot = "blush", role = "Detail" },
+		{ shape = "Ball", size = { 0.55, 0.95, 0.22 }, pos = { 0.85, 0.95, 0.05 }, rot = { 0, 0, -25 }, slot = "blush", role = "Detail" },
+		{ shape = "Ball", size = { 0.4, 0.7, 0.18 }, pos = { -0.78, 0.55, 0.1 }, rot = { 0, 0, 40 }, slot = "blush", role = "Detail" },
+		{ shape = "Ball", size = { 0.4, 0.7, 0.18 }, pos = { 0.78, 0.55, 0.1 }, rot = { 0, 0, -40 }, slot = "blush", role = "Detail" },
+		{ shape = "Ball", size = { 0.55, 0.35, 0.7 }, pos = { 0, 0.35, 0.7 }, slot = "body", role = "Body" },
+	}
+	face(d, 0, 0.58, -0.2, 1.5, 1.0, 1.2, 0.7, 0.26, { eyeSize = 0.13, mouth = false })
+	-- tiny smile on snout
+	table.insert(d, {
+		shape = "Ball",
+		size = { 0.18, 0.08, 0.06 },
+		pos = _front(0, 0.55, -0.55, 0.95, 0.7, 0.85, 0, 0.48, 0.02),
+		slot = "dark",
+		role = "Detail",
+	})
+	return d
+end
+
+SHAPES.cheese = function()
+	local d: { PartDef } = {
+		{ shape = "Block", size = { 1.7, 1.15, 1.35 }, pos = { 0, 0.58, 0 }, slot = "lemon", role = "Body" },
+		{ shape = "Ball", size = { 0.35, 0.35, 0.22 }, pos = { -0.35, 0.85, -0.55 }, slot = "wood", role = "Detail" },
+		{ shape = "Ball", size = { 0.28, 0.28, 0.18 }, pos = { 0.4, 0.45, -0.58 }, slot = "wood", role = "Detail" },
+		{ shape = "Ball", size = { 0.22, 0.22, 0.14 }, pos = { 0.15, 0.95, -0.5 }, slot = "wood", role = "Detail" },
+	}
+	face(d, 0, 0.58, 0, 1.7, 1.15, 1.35, 0.72, 0.34, { eyeSize = 0.14 })
+	return d
+end
+
+SHAPES.capybara = function()
+	local d: { PartDef } = {
+		{ shape = "Ball", size = { 1.85, 1.15, 1.25 }, pos = { 0, 0.58, 0.08 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 1.15, 0.85, 1.05 }, pos = { 0, 0.72, -0.55 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.35, 0.28, 0.22 }, pos = { -0.42, 1.15, -0.45 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.35, 0.28, 0.22 }, pos = { 0.42, 1.15, -0.45 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.55, 0.35, 0.45 }, pos = { 0, 0.42, -0.95 }, slot = "body", role = "Body" },
+	}
+	face(d, 0, 0.72, -0.55, 1.15, 0.85, 1.05, 0.82, 0.24, { eyeSize = 0.12, blush = true })
+	return d
 end
 
 SHAPES.bean = function()
@@ -106,10 +230,12 @@ SHAPES.bean = function()
 end
 
 SHAPES.gooball = function()
-	return {
+	local d: { PartDef } = {
 		{ shape = "Ball", size = { 1.95, 1.35, 1.85 }, pos = { 0, 0.55, 0 }, slot = "body", role = "Body" },
 		{ shape = "Ball", size = { 1.35, 1.1, 1.25 }, pos = { 0, 1.05, 0.05 }, slot = "body", role = "Body" },
 	}
+	face(d, 0, 0.55, 0, 1.95, 1.35, 1.85, 0.85, 0.34, { eyeSize = 0.14 })
+	return d
 end
 
 SHAPES.butter = function()
@@ -150,6 +276,7 @@ SHAPES.strawberry = function()
 		local r = math.rad(a)
 		table.insert(d, { shape = "Ball", size = { 0.55, 0.12, 0.26 }, pos = { math.cos(r) * 0.22, 1.52, math.sin(r) * 0.22 }, rot = { 0, -a, 0 }, slot = "leaf", role = "Detail" })
 	end
+	face(d, 0, 0.78, 0, 1.35, 1.55, 1.25, 0.85, 0.26, { eyeSize = 0.13 })
 	return d
 end
 
@@ -851,7 +978,7 @@ local function onSurface(p: Vector3, n: Vector3, spin: number?): CFrame
 end
 
 --------------------------------------------------------------------------------
--- decorations (Decorate stage)
+-- decorations (legacy shelf saves; molds bake faces in now)
 --------------------------------------------------------------------------------
 local DARK = Color3.fromRGB(78, 52, 58)
 -- extra outward offset so faces/toppers sit on top of a coating shell
@@ -1065,9 +1192,9 @@ end
 -- coatings
 --------------------------------------------------------------------------------
 --[[
-	Adds a coating shell around each body part plus coating effects (drips,
-	flecks, glitter, glints). `amount` 0..1 controls how much of the coating is
-	visible (used to animate the pour). Glints are revealed by setShine().
+	Adds a soft coating shell around each body part plus light coating effects
+	(drips, flecks). `amount` 0..1 controls pour visibility. Soft-plastic shine
+	is driven by shell reflectance via setShine() – no Neon glint blobs.
 ]]
 function SquishyBuilder.applyCoating(model: Model, coatingId: string, amount: number): { BasePart }
 	local coating = Catalog.get("Coatings", coatingId)
@@ -1085,6 +1212,8 @@ function SquishyBuilder.applyCoating(model: Model, coatingId: string, amount: nu
 	local rec = originals[model]
 	local shellDef = coating.shell
 	local shellColor = Color3.fromRGB(shellDef.rgb[1], shellDef.rgb[2], shellDef.rgb[3])
+	local baseReflect = shellDef.reflectance or 0
+	local gloss = coating.gloss or 0
 	local shells = {}
 	for _, body in SquishyBuilder.bodyParts(model) do
 		local s = body:Clone()
@@ -1097,13 +1226,13 @@ function SquishyBuilder.applyCoating(model: Model, coatingId: string, amount: nu
 		s:SetAttribute("Tint", nil)
 		s.Name = "Shell"
 		local base = rec and rec[body]
-		local grow = 1.05
-		s.Size = (base and base.size or body.Size) * grow + Vector3.new(0.03, 0.03, 0.03)
+		local grow = 1.035
+		s.Size = (base and base.size or body.Size) * grow + Vector3.new(0.02, 0.02, 0.02)
 		local fm = fileMesh(s)
 		if fm then
 			fm.TextureId = ""
 			fm.VertexColor = Vector3.new(1, 1, 1)
-			fm.Scale = ((base and base.meshScale) or fm.Scale) * (grow + 0.02)
+			fm.Scale = ((base and base.meshScale) or fm.Scale) * (grow + 0.01)
 		end
 		if s:IsA("MeshPart") then
 			pcall(function()
@@ -1112,7 +1241,9 @@ function SquishyBuilder.applyCoating(model: Model, coatingId: string, amount: nu
 		end
 		s.Color = shellColor
 		s.Material = (Enum.Material :: any)[shellDef.material] or Enum.Material.SmoothPlastic
-		s.Reflectance = shellDef.reflectance
+		s:SetAttribute("BaseReflect", baseReflect)
+		s:SetAttribute("Gloss", gloss)
+		s.Reflectance = baseReflect * 0.35
 		s:SetAttribute("TargetTransparency", shellDef.transparency)
 		s.Transparency = 1 - (1 - shellDef.transparency) * math.clamp(amount, 0, 1)
 		s.CastShadow = false
@@ -1120,7 +1251,7 @@ function SquishyBuilder.applyCoating(model: Model, coatingId: string, amount: nu
 		if coating.fx == "rainbow" then
 			s:SetAttribute("Rainbow", true)
 		elseif coating.fx == "holo" or coating.fx == "pearl" then
-			s:SetAttribute("Pearl", coating.fx == "holo" and 0.45 or 0.18)
+			s:SetAttribute("Pearl", coating.fx == "holo" and 0.35 or 0.14)
 		end
 		s.Parent = model
 		if base then
@@ -1138,7 +1269,6 @@ function SquishyBuilder.applyCoating(model: Model, coatingId: string, amount: nu
 	local hgt = mx.Y - mn.Y
 	local rng = Random.new(#coatingId * 31 + 7)
 	local function sample(minY: number, maxY: number): (Vector3?, Vector3?)
-		-- random direction toward the body centre from outside
 		local a = rng:NextNumber() * math.pi * 2
 		local y = mn.Y + hgt * (minY + (maxY - minY) * rng:NextNumber())
 		local o = Vector3.new(cx + math.cos(a) * 6, y, cz + math.sin(a) * 6)
@@ -1146,60 +1276,68 @@ function SquishyBuilder.applyCoating(model: Model, coatingId: string, amount: nu
 	end
 	local fx = coating.fx
 	if fx == "flecks" or fx == "glitter" or fx == "stars" or fx == "petal" then
-		local count = fx == "flecks" and 26 or 34
+		local count = if fx == "flecks" then 14 elseif fx == "petal" then 12 else 18
 		for _ = 1, count do
-			local p, n = sample(0.15, 1)
+			local p, n = sample(0.2, 0.95)
 			if p and n then
-				local col, size, mat = Color3.new(1, 1, 1), Vector3.new(0.06, 0.06, 0.03), Enum.Material.SmoothPlastic
+				local col, size = Color3.fromRGB(255, 248, 240), Vector3.new(0.05, 0.05, 0.025)
 				if fx == "glitter" then
-					local pal = { Color3.fromRGB(255, 220, 240), Color3.fromRGB(255, 240, 180), Color3.fromRGB(210, 230, 255) }
+					local pal = { Color3.fromRGB(255, 230, 245), Color3.fromRGB(255, 245, 210), Color3.fromRGB(220, 235, 255) }
 					col = pal[rng:NextInteger(1, 3)]
-					mat = Enum.Material.Neon
-					size = Vector3.new(0.05, 0.05, 0.02)
+					size = Vector3.new(0.04, 0.04, 0.02)
 				elseif fx == "stars" then
-					col = Color3.fromRGB(255, 255, 230)
-					mat = Enum.Material.Neon
-					size = Vector3.new(0.045, 0.045, 0.02)
+					col = Color3.fromRGB(255, 252, 235)
+					size = Vector3.new(0.04, 0.04, 0.02)
 				elseif fx == "petal" then
-					col = Color3.fromRGB(255, 175, 205)
-					size = Vector3.new(0.14, 0.09, 0.02)
+					col = Color3.fromRGB(255, 185, 210)
+					size = Vector3.new(0.12, 0.08, 0.02)
 				end
-				local f = extraPart(model, "CoatFx", { Size = size, Color = col, Material = mat, Ellipsoid = true }, onSurface((p :: Vector3) + (n :: Vector3) * 0.035, n :: Vector3, rng:NextNumber() * 6))
-				f.Transparency = amount >= 0.95 and 0 or 1
+				local f = extraPart(model, "CoatFx", {
+					Size = size,
+					Color = col,
+					Material = Enum.Material.SmoothPlastic,
+					Reflectance = 0.2,
+					Ellipsoid = true,
+				}, onSurface((p :: Vector3) + (n :: Vector3) * 0.03, n :: Vector3, rng:NextNumber() * 6))
+				f.Transparency = amount >= 0.95 and 0.15 or 1
 			end
 		end
 	elseif fx == "drips" or fx == "dip" then
-		-- glossy drips hanging from the upper half
-		for k = 0, 7 do
-			local a = (k + rng:NextNumber() * 0.5) / 8 * math.pi * 2
-			local y = mn.Y + hgt * (fx == "dip" and 0.52 or 0.68)
+		for k = 0, 5 do
+			local a = (k + rng:NextNumber() * 0.45) / 6 * math.pi * 2
+			local y = mn.Y + hgt * (fx == "dip" and 0.52 or 0.7)
 			local o = Vector3.new(cx + math.cos(a) * 6, y, cz + math.sin(a) * 6)
 			local p, n = SquishyBuilder.surface(model, o, Vector3.new(cx, y, cz) - o)
 			if p and n then
-				local len = 0.18 + rng:NextNumber() * 0.25
+				local len = 0.14 + rng:NextNumber() * 0.18
 				local f = extraPart(model, "CoatFx", {
-					Size = Vector3.new(0.13, len, 0.08),
+					Size = Vector3.new(0.11, len, 0.07),
 					Color = shellColor,
 					Material = Enum.Material.SmoothPlastic,
-					Reflectance = shellDef.reflectance,
+					Reflectance = baseReflect,
 					Ellipsoid = true,
-				}, onSurface((p :: Vector3) - Vector3.new(0, len * 0.3, 0) + (n :: Vector3) * 0.05, n :: Vector3))
-				f.Transparency = amount >= 0.95 and 0 or 1
+				}, onSurface((p :: Vector3) - Vector3.new(0, len * 0.28, 0) + (n :: Vector3) * 0.04, n :: Vector3))
+				f.Transparency = amount >= 0.95 and 0.05 or 1
 				f:SetAttribute("Drip", true)
 			end
 		end
 	end
-	-- glints: soft specular highlights on the upper-front surface (shiny finishes)
-	local gloss = coating.gloss or 0
-	if gloss > 0 then
-		local spots = { { -0.22, 0.78, 1.0 }, { -0.08, 0.7, 0.45 }, { 0.26, 0.6, 0.3 } }
+	-- soft specular catchlights (SmoothPlastic, not Neon)
+	if gloss > 0.05 then
+		local spots = { { -0.2, 0.76, 1.0 }, { 0.18, 0.62, 0.55 } }
 		for i, g in spots do
 			local x = cx + g[1] * (mx.X - mn.X)
 			local y = mn.Y + g[2] * hgt
 			local p, n = SquishyBuilder.surface(model, Vector3.new(x, y, mn.Z - 3), Vector3.zAxis)
 			if p and n then
-				local sz = (i == 1) and Vector3.new(0.22, 0.12, 0.02) or Vector3.new(0.09, 0.09, 0.02)
-				local f = extraPart(model, "Glint", { Size = sz * g[3] * 1.6, Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon, Ellipsoid = true }, onSurface((p :: Vector3) + (n :: Vector3) * 0.06, n :: Vector3, -0.5))
+				local sz = if i == 1 then Vector3.new(0.2, 0.1, 0.03) else Vector3.new(0.09, 0.07, 0.025)
+				local f = extraPart(model, "Glint", {
+					Size = sz * g[3],
+					Color = Color3.fromRGB(255, 252, 248),
+					Material = Enum.Material.SmoothPlastic,
+					Reflectance = 0.55,
+					Ellipsoid = true,
+				}, onSurface((p :: Vector3) + (n :: Vector3) * 0.045, n :: Vector3, -0.4))
 				f:SetAttribute("Strength", gloss)
 				f.Transparency = 1
 			end
@@ -1212,19 +1350,23 @@ function SquishyBuilder.applyCoating(model: Model, coatingId: string, amount: nu
 		att.Parent = root
 		local pe = Instance.new("ParticleEmitter")
 		pe.Name = "Sparkle"
-		pe.Rate = fx == "stars" and 6 or 4
-		pe.Lifetime = NumberRange.new(0.6, 1.2)
-		pe.Speed = NumberRange.new(0.2, 0.6)
+		pe.Rate = fx == "stars" and 3 or 2
+		pe.Lifetime = NumberRange.new(0.5, 1.0)
+		pe.Speed = NumberRange.new(0.15, 0.4)
 		pe.SpreadAngle = Vector2.new(180, 180)
-		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.2), NumberSequenceKeypoint.new(1, 0) })
-		pe.LightEmission = 0.8
-		pe.Transparency = NumberSequence.new(0.1)
+		pe.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.35, 0.12),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		pe.LightEmission = 0.35
+		pe.Transparency = NumberSequence.new(0.25)
 		if fx == "petal" then
-			pe.Color = ColorSequence.new(Color3.fromRGB(255, 170, 205))
+			pe.Color = ColorSequence.new(Color3.fromRGB(255, 175, 205))
 		elseif fx == "stars" then
-			pe.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 190, 255))
+			pe.Color = ColorSequence.new(Color3.fromRGB(255, 255, 245), Color3.fromRGB(210, 200, 255))
 		else
-			pe.Color = ColorSequence.new(Color3.fromRGB(255, 240, 200), Color3.fromRGB(255, 190, 230))
+			pe.Color = ColorSequence.new(Color3.fromRGB(255, 245, 220), Color3.fromRGB(255, 205, 230))
 		end
 		pe.Enabled = amount >= 1
 		pe.Parent = att
@@ -1241,7 +1383,7 @@ function SquishyBuilder.setCoatingAmount(model: Model, amount: number)
 				local target = (d:GetAttribute("TargetTransparency") :: number?) or 0.7
 				d.Transparency = 1 - (1 - target) * math.clamp(amount, 0, 1)
 			elseif role == "CoatFx" then
-				d.Transparency = amount >= 0.85 and 0 or 1
+				d.Transparency = amount >= 0.85 and 0.12 or 1
 			end
 		end
 	end
@@ -1253,12 +1395,22 @@ function SquishyBuilder.setCoatingAmount(model: Model, amount: number)
 	end
 end
 
--- Reveal the glossy highlights (0 = none, 1 = full shine).
+-- Soft-plastic shine: raise shell reflectance and reveal subtle catchlights.
 function SquishyBuilder.setShine(model: Model, shine: number)
+	local s = math.clamp(shine, 0, 1)
 	for _, d in model:GetChildren() do
-		if d:IsA("BasePart") and d:GetAttribute("Role") == "Glint" then
-			local strength = (d:GetAttribute("Strength") :: number?) or 1
-			d.Transparency = 1 - math.clamp(shine, 0, 1) * (0.25 + 0.6 * strength)
+		if d:IsA("BasePart") then
+			local role = d:GetAttribute("Role")
+			if role == "Shell" then
+				local base = (d:GetAttribute("BaseReflect") :: number?) or 0.1
+				local gloss = (d:GetAttribute("Gloss") :: number?) or 0
+				-- polish lifts reflectance toward a soft toy sheen
+				d.Reflectance = base * (0.4 + 0.6 * s) + gloss * 0.08 * s
+			elseif role == "Glint" then
+				local strength = (d:GetAttribute("Strength") :: number?) or 1
+				d.Transparency = 1 - s * (0.12 + 0.28 * strength)
+				d.Reflectance = 0.35 + 0.35 * s
+			end
 		end
 	end
 end

@@ -9,7 +9,7 @@
 	value      = how much the item adds to an order's payment when it is a ★ wish
 	lib        = name of the custom low-poly model in ReplicatedStorage.AssetLibrary
 	             (SquishyBuilder falls back to a procedural shape if it's missing)
-	faceless   = the mold has no face of its own, so the Decorate stage can add one
+	faceless   = legacy flag (kept for old saves); all molds now bake faces in as Detail
 ]]
 
 export type Item = {
@@ -80,39 +80,43 @@ Catalog.Scents = ({
 	{ id = "cottoncandy", name = "Cotton Candy", price = 300, value = 8, rgb = { 200, 225, 255 } },
 } :: { any })
 
--- Every mold is a custom low-poly model (models/sd_models.py → AssetLibrary)
--- and every mold is faceless: the player picks the face in the Decorate step.
+-- Molds: custom low-poly (models/sd_models.py → AssetLibrary) with baked faces.
+-- Marketplace IDs (when set) replace the mesh; faces stay on the market model.
 Catalog.Molds = ({
-	{ id = "bear", name = "Bear", price = 0, value = 6, lib = "bear", faceless = true },
-	{ id = "mochi", name = "Mochi", price = 0, value = 5, lib = "mochi", faceless = true },
-	{ id = "bean", name = "Jelly Bean", price = 0, value = 5, lib = "bean", faceless = true },
-	{ id = "heart", name = "Heart", price = 0, value = 5, lib = "heart", faceless = true },
-	{ id = "strawberry", name = "Strawberry", price = 0, value = 6, lib = "strawberry", faceless = true },
-	{ id = "gooball", name = "Goo Ball", price = 0, value = 5, lib = "gooball", faceless = true },
-	{ id = "star", name = "Star", price = 150, value = 8, lib = "star", faceless = true },
-	{ id = "birdie", name = "Birdie", price = 200, value = 9, lib = "birdie", faceless = true },
-	{ id = "toast", name = "Toast", price = 200, value = 9, lib = "toast", faceless = true },
-	{ id = "butter", name = "Butter Block", price = 250, value = 10, lib = "butter", faceless = true },
-	{ id = "bunny", name = "Bunny", price = 300, value = 11, lib = "bunny", faceless = true },
-	{ id = "banana", name = "Banana", price = 300, value = 11, lib = "banana", faceless = true },
-	{ id = "cat", name = "Kitty", price = 350, value = 12, lib = "cat", faceless = true },
-	{ id = "peach", name = "Peach", price = 350, value = 12, lib = "peach", faceless = true },
-	{ id = "donut", name = "Donut", price = 400, value = 12, lib = "donut", faceless = true },
-	{ id = "cloud", name = "Cloud", price = 450, value = 13, lib = "cloud", faceless = true },
-	{ id = "chocolate", name = "Choco Bar", price = 450, value = 13, lib = "chocolate", faceless = true },
-	{ id = "chick", name = "Chick", price = 500, value = 14, lib = "chick", faceless = true },
-	{ id = "seal", name = "Seal Pup", price = 550, value = 15, lib = "seal", faceless = true },
-	{ id = "avocado", name = "Avocado", price = 600, value = 16, lib = "avocado", faceless = true },
-	{ id = "dango", name = "Hanami Dango", price = 650, value = 16, lib = "dango", faceless = true },
-	{ id = "paw", name = "Cat Paw", price = 700, value = 16, lib = "paw", faceless = true },
-	{ id = "sakura", name = "Sakura Blossom", price = 0, value = 20, premium = "PremiumMolds", lib = "sakura", faceless = true },
-	{ id = "pudding", name = "Custard Pudding", price = 0, value = 20, premium = "PremiumMolds", lib = "pudding", faceless = true },
-	{ id = "teddy", name = "Teddy", price = 0, value = 20, premium = "PremiumMolds", lib = "teddy", faceless = true },
+	{ id = "bear", name = "Bear", price = 0, value = 6, lib = "bear", faceless = false },
+	{ id = "mochi", name = "Mochi", price = 0, value = 5, lib = "mochi", faceless = false },
+	{ id = "bean", name = "Jelly Bean", price = 0, value = 5, lib = "bean", faceless = false },
+	{ id = "heart", name = "Heart", price = 0, value = 5, lib = "heart", faceless = false },
+	{ id = "strawberry", name = "Strawberry", price = 0, value = 6, lib = "strawberry", faceless = false },
+	{ id = "dumpling", name = "Dumpling", price = 0, value = 6, lib = "dumpling", faceless = false },
+	{ id = "gooball", name = "Goo Ball", price = 180, value = 5, lib = "gooball", faceless = false },
+	{ id = "star", name = "Star", price = 150, value = 8, lib = "star", faceless = false },
+	{ id = "hamster", name = "Hamster", price = 250, value = 10, lib = "hamster", faceless = false },
+	{ id = "birdie", name = "Birdie", price = 200, value = 9, lib = "birdie", faceless = false },
+	{ id = "toast", name = "Toast", price = 200, value = 9, lib = "toast", faceless = false },
+	{ id = "butter", name = "Butter Block", price = 250, value = 10, lib = "butter", faceless = false },
+	{ id = "cheese", name = "Cheese Wedge", price = 280, value = 10, lib = "cheese", faceless = false },
+	{ id = "bunny", name = "Bunny", price = 300, value = 11, lib = "bunny", faceless = false },
+	{ id = "banana", name = "Banana", price = 300, value = 11, lib = "banana", faceless = false },
+	{ id = "cat", name = "Kitty", price = 350, value = 12, lib = "cat", faceless = false },
+	{ id = "peach", name = "Peach", price = 350, value = 12, lib = "peach", faceless = false },
+	{ id = "axolotl", name = "Axolotl", price = 400, value = 13, lib = "axolotl", faceless = false },
+	{ id = "donut", name = "Donut", price = 400, value = 12, lib = "donut", faceless = false },
+	{ id = "cloud", name = "Cloud", price = 450, value = 13, lib = "cloud", faceless = false },
+	{ id = "chocolate", name = "Choco Bar", price = 450, value = 13, lib = "chocolate", faceless = false },
+	{ id = "capybara", name = "Capybara", price = 520, value = 15, lib = "capybara", faceless = false },
+	{ id = "chick", name = "Chick", price = 500, value = 14, lib = "chick", faceless = false },
+	{ id = "seal", name = "Seal Pup", price = 550, value = 15, lib = "seal", faceless = false },
+	{ id = "avocado", name = "Avocado", price = 600, value = 16, lib = "avocado", faceless = false },
+	{ id = "dango", name = "Hanami Dango", price = 650, value = 16, lib = "dango", faceless = false },
+	{ id = "paw", name = "Cat Paw", price = 700, value = 16, lib = "paw", faceless = false },
+	{ id = "sakura", name = "Sakura Blossom", price = 0, value = 20, premium = "PremiumMolds", lib = "sakura", faceless = false },
+	{ id = "pudding", name = "Custard Pudding", price = 0, value = 20, premium = "PremiumMolds", lib = "pudding", faceless = false },
+	{ id = "teddy", name = "Teddy", price = 0, value = 20, premium = "PremiumMolds", lib = "teddy", faceless = false },
 } :: { any })
 
--- Marketplace models replace the custom meshes. A mold with no free match
--- stays in the data for old saves, but hidden so the shop, orders and
--- previews never show the old mesh.
+-- Marketplace models replace custom meshes. Shop/orders only show market molds
+-- plus the original starter set and the new viral shapes (all with baked faces).
 local MARKET_IDS = {
 	bear = 5212969463,
 	strawberry = 2885449720,
@@ -129,6 +133,18 @@ local MARKET_NAMES = {
 	cat = "Kawaii Plush",
 	donut = "Donut",
 }
+local VISIBLE_MOLDS = {
+	bear = true,
+	mochi = true,
+	bean = true,
+	heart = true,
+	strawberry = true,
+	dumpling = true,
+	hamster = true,
+	cheese = true,
+	axolotl = true,
+	capybara = true,
+}
 for _, mold in Catalog.Molds do
 	local assetId = MARKET_IDS[mold.id]
 	if assetId then
@@ -136,62 +152,61 @@ for _, mold in Catalog.Molds do
 		mold.name = MARKET_NAMES[mold.id] or mold.name
 		mold.hidden = false
 	else
-		mold.hidden = true
+		mold.hidden = VISIBLE_MOLDS[mold.id] ~= true
 	end
 end
 
--- shell = look of the coating layer; fx = extra effect style; gloss = 0..1
--- strength of the shiny highlights (glints) after polishing.
+-- shell = coating look; gloss = 0..1 soft-plastic shine after polishing.
+-- Soft toy finish: SmoothPlastic + gentle reflectance (no Neon / Glass shells).
 Catalog.Coatings = ({
 	{ id = "gloss", name = "Clear Gloss", price = 0, value = 3, gloss = 1,
-		shell = { rgb = { 255, 255, 255 }, transparency = 0.88, reflectance = 0.35, material = "SmoothPlastic" } },
+		shell = { rgb = { 255, 255, 255 }, transparency = 0.9, reflectance = 0.18, material = "SmoothPlastic" } },
 	{ id = "matteveil", name = "Matte Veil", price = 0, value = 3, gloss = 0,
-		shell = { rgb = { 255, 246, 240 }, transparency = 0.9, reflectance = 0, material = "Plastic" } },
+		shell = { rgb = { 255, 246, 240 }, transparency = 0.92, reflectance = 0, material = "Plastic" } },
 	{ id = "pearl", name = "Pearl Shimmer", price = 0, value = 4, gloss = 0.7, fx = "pearl",
-		shell = { rgb = { 255, 240, 250 }, transparency = 0.82, reflectance = 0.25, material = "SmoothPlastic" } },
+		shell = { rgb = { 255, 240, 250 }, transparency = 0.86, reflectance = 0.14, material = "SmoothPlastic" } },
 	{ id = "sugarglaze", name = "Sugar Glaze", price = 200, value = 7, gloss = 0.4, fx = "flecks",
-		shell = { rgb = { 255, 252, 246 }, transparency = 0.82, reflectance = 0.1, material = "Sand" } },
-	{ id = "honey", name = "Honey Drizzle", price = 300, value = 9, gloss = 0.9, fx = "drips",
-		shell = { rgb = { 255, 200, 110 }, transparency = 0.72, reflectance = 0.25, material = "SmoothPlastic" } },
-	{ id = "glitter", name = "Glitter", price = 400, value = 12, gloss = 0.8, fx = "glitter",
-		shell = { rgb = { 255, 230, 245 }, transparency = 0.84, reflectance = 0.25, material = "SmoothPlastic" } },
-	{ id = "choco", name = "Choco Dip", price = 450, value = 12, gloss = 0.9, fx = "dip",
-		shell = { rgb = { 120, 78, 62 }, transparency = 0.4, reflectance = 0.18, material = "SmoothPlastic" } },
+		shell = { rgb = { 255, 252, 246 }, transparency = 0.86, reflectance = 0.08, material = "Sand" } },
+	{ id = "honey", name = "Honey Drizzle", price = 300, value = 9, gloss = 0.85, fx = "drips",
+		shell = { rgb = { 255, 200, 110 }, transparency = 0.78, reflectance = 0.16, material = "SmoothPlastic" } },
+	{ id = "glitter", name = "Glitter", price = 400, value = 12, gloss = 0.75, fx = "glitter",
+		shell = { rgb = { 255, 230, 245 }, transparency = 0.88, reflectance = 0.14, material = "SmoothPlastic" } },
+	{ id = "choco", name = "Choco Dip", price = 450, value = 12, gloss = 0.85, fx = "dip",
+		shell = { rgb = { 120, 78, 62 }, transparency = 0.48, reflectance = 0.12, material = "SmoothPlastic" } },
 	{ id = "crystal", name = "Crystal", price = 500, value = 14, gloss = 1,
-		shell = { rgb = { 210, 235, 255 }, transparency = 0.75, reflectance = 0.45, material = "Glass" } },
-	{ id = "rainbow", name = "Rainbow", price = 650, value = 16, gloss = 0.8, fx = "rainbow",
-		shell = { rgb = { 255, 200, 220 }, transparency = 0.75, reflectance = 0.2, material = "SmoothPlastic" } },
+		shell = { rgb = { 220, 238, 255 }, transparency = 0.82, reflectance = 0.22, material = "SmoothPlastic" } },
+	{ id = "rainbow", name = "Rainbow", price = 650, value = 16, gloss = 0.75, fx = "rainbow",
+		shell = { rgb = { 255, 200, 220 }, transparency = 0.8, reflectance = 0.12, material = "SmoothPlastic" } },
 	{ id = "holo", name = "Holo Pearl", price = 0, value = 20, premium = "DreamyCoatings", gloss = 1, fx = "holo",
-		shell = { rgb = { 220, 200, 255 }, transparency = 0.62, reflectance = 0.3, material = "SmoothPlastic" } },
-	{ id = "petal", name = "Sakura Petal Glaze", price = 0, value = 20, premium = "DreamyCoatings", gloss = 0.9, fx = "petal",
-		shell = { rgb = { 255, 190, 215 }, transparency = 0.74, reflectance = 0.25, material = "SmoothPlastic" } },
+		shell = { rgb = { 220, 200, 255 }, transparency = 0.7, reflectance = 0.18, material = "SmoothPlastic" } },
+	{ id = "petal", name = "Sakura Petal Glaze", price = 0, value = 20, premium = "DreamyCoatings", gloss = 0.85, fx = "petal",
+		shell = { rgb = { 255, 190, 215 }, transparency = 0.8, reflectance = 0.14, material = "SmoothPlastic" } },
 	{ id = "starlight", name = "Starlight Galaxy", price = 0, value = 22, premium = "StarlightCoating", gloss = 1, fx = "stars",
-		shell = { rgb = { 90, 70, 160 }, transparency = 0.58, reflectance = 0.2, material = "Neon" } },
+		shell = { rgb = { 110, 90, 170 }, transparency = 0.68, reflectance = 0.16, material = "SmoothPlastic" } },
 } :: { any })
 
--- Decorate stage --------------------------------------------------------------
--- Faces can only be added to faceless molds.
+-- Legacy decorate options (kept for old shelf saves; hidden from the shop).
 Catalog.Faces = ({
-	{ id = "none", name = "No Face", price = 0, value = 0 },
-	{ id = "happy", name = "Happy", price = 0, value = 4 },
-	{ id = "sleepy", name = "Sleepy", price = 0, value = 4 },
-	{ id = "blushy", name = "Blushy", price = 0, value = 4 },
-	{ id = "wink", name = "Wink", price = 150, value = 6 },
-	{ id = "kitty", name = "Kitty ω", price = 250, value = 8 },
-	{ id = "hearteyes", name = "Heart Eyes", price = 400, value = 10 },
-	{ id = "starry", name = "Starry Eyes", price = 0, value = 14, premium = "RoyalDecor" },
+	{ id = "none", name = "No Face", price = 0, value = 0, hidden = true },
+	{ id = "happy", name = "Happy", price = 0, value = 4, hidden = true },
+	{ id = "sleepy", name = "Sleepy", price = 0, value = 4, hidden = true },
+	{ id = "blushy", name = "Blushy", price = 0, value = 4, hidden = true },
+	{ id = "wink", name = "Wink", price = 150, value = 6, hidden = true },
+	{ id = "kitty", name = "Kitty ω", price = 250, value = 8, hidden = true },
+	{ id = "hearteyes", name = "Heart Eyes", price = 400, value = 10, hidden = true },
+	{ id = "starry", name = "Starry Eyes", price = 0, value = 14, premium = "RoyalDecor", hidden = true },
 } :: { any })
 
 Catalog.Toppers = ({
-	{ id = "none", name = "No Topper", price = 0, value = 0 },
-	{ id = "bow", name = "Ribbon Bow", price = 0, value = 4 },
-	{ id = "sprout", name = "Little Sprout", price = 0, value = 4 },
-	{ id = "flower", name = "Daisy", price = 200, value = 7 },
-	{ id = "sprinkles", name = "Sprinkles", price = 250, value = 8 },
-	{ id = "cherry", name = "Cherry", price = 300, value = 9 },
-	{ id = "starclip", name = "Star Clip", price = 350, value = 10 },
-	{ id = "crown", name = "Tiny Crown", price = 0, value = 14, premium = "RoyalDecor" },
-	{ id = "halo", name = "Angel Halo", price = 0, value = 14, premium = "RoyalDecor" },
+	{ id = "none", name = "No Topper", price = 0, value = 0, hidden = true },
+	{ id = "bow", name = "Ribbon Bow", price = 0, value = 4, hidden = true },
+	{ id = "sprout", name = "Little Sprout", price = 0, value = 4, hidden = true },
+	{ id = "flower", name = "Daisy", price = 200, value = 7, hidden = true },
+	{ id = "sprinkles", name = "Sprinkles", price = 250, value = 8, hidden = true },
+	{ id = "cherry", name = "Cherry", price = 300, value = 9, hidden = true },
+	{ id = "starclip", name = "Star Clip", price = 350, value = 10, hidden = true },
+	{ id = "crown", name = "Tiny Crown", price = 0, value = 14, premium = "RoyalDecor", hidden = true },
+	{ id = "halo", name = "Angel Halo", price = 0, value = 14, premium = "RoyalDecor", hidden = true },
 } :: { any })
 
 -- Packing ---------------------------------------------------------------------
@@ -237,7 +252,8 @@ Catalog.Upgrades = ({
 } :: { any })
 
 -- Categories the player can own (coins / premium).
-Catalog.Categories = { "Bases", "Textures", "Scents", "Molds", "Coatings", "Faces", "Toppers", "Wraps", "Tools" }
+-- Faces/Toppers stay indexed for old saves, but are not craft unlocks anymore.
+Catalog.Categories = { "Bases", "Textures", "Scents", "Molds", "Coatings", "Wraps", "Tools" }
 
 -- Order "wish" fields: which order field maps to which catalog category.
 Catalog.WishFields = ({
@@ -247,8 +263,6 @@ Catalog.WishFields = ({
 	{ field = "texture", cat = "Textures", label = "Texture" },
 	{ field = "scent", cat = "Scents", label = "Scent" },
 	{ field = "coating", cat = "Coatings", label = "Coating" },
-	{ field = "face", cat = "Faces", label = "Face" },
-	{ field = "topper", cat = "Toppers", label = "Topper" },
 	{ field = "wrap", cat = "Wraps", label = "Wrapping" },
 } :: { any })
 
@@ -304,15 +318,19 @@ function Catalog.categoryForField(field: string): string?
 end
 
 -- Items every player owns from the start.
+-- Hidden free molds (legacy library shapes) are not auto-granted.
 function Catalog.starterUnlocks(): { [string]: boolean }
 	local owned = {}
 	for _, cat in Catalog.Categories do
 		for _, item in (Catalog :: any)[cat] do
-			if item.price == 0 and not item.premium then
+			if item.price == 0 and not item.premium and item.hidden ~= true then
 				owned[cat .. ":" .. item.id] = true
 			end
 		end
 	end
+	-- Legacy shelf specs still expect these ids to resolve as owned.
+	owned["Faces:none"] = true
+	owned["Toppers:none"] = true
 	return owned
 end
 

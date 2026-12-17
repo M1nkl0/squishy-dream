@@ -305,12 +305,12 @@ def model(name, kind, extent=None):
 
 
 # ============================================================================
-# SQUISHIES (front = -Y). Every squishy is faceless: the player adds a face in
-# the Decorate step. Body pieces get the player's colour in game; the colour
-# here is the default look (café display, plush shelf, shop previews).
+# SQUISHIES (front = -Y). Cute faces are baked in as Detail parts (eyes, blush,
+# mouth). Body pieces get the player's colour in game; the colour here is the
+# default look (café display, plush shelf, shop previews).
 # Each function returns (pieces, meta) where meta gives the face anchor:
 #   eye_z  = height of the eye line, face_w = width of the face area,
-#   no_mouth = beak in the way (birds)
+#   no_mouth = beak in the way (birds) → smile skipped when baking the face
 # ============================================================================
 def blob_outline(body, outline_fn, depth, seg=40, rings=9, flat=0.0):
     """Puffy flat shape: a sphere whose front outline follows outline_fn(angle)
@@ -342,6 +342,30 @@ def lift_to_ground(pieces):
         for v in p.bm.verts:
             v.co.z -= zmin
     return -zmin
+
+
+def bake_face(pieces, meta):
+    """Attach a soft kawaii face to Body pieces using meta eye anchors."""
+    if not meta or meta.get("skip_face"):
+        return pieces
+    body = [p for p in pieces if p.role == "Body"]
+    if not body:
+        return pieces
+    bvh = merged_bvh(*body)
+    dark = Piece("Detail", "face", DARK)
+    white = Piece("Detail", "highlight", WHITE)
+    blush = Piece("Detail", "blush", BLUSH)
+    ez = meta.get("eye_z", 0.8)
+    fw = meta.get("face_w", 1.2)
+    dx = min(0.38, max(0.18, fw * 0.22))
+    es = min(0.15, max(0.09, fw * 0.095))
+    mouth = "none" if meta.get("no_mouth") else meta.get("mouth", "smile")
+    kawaii_face(bvh, dark, white, blush, 0.0, ez, dx, es, mouth=mouth)
+    out = list(pieces)
+    for p in (dark, white, blush):
+        if len(p.bm.verts) > 0:
+            out.append(p)
+    return out
 
 
 @model("bear", "squishy", 1.9)
@@ -827,6 +851,84 @@ _AVO_OUTLINE = [(0.0, 0.0), (0.45, 0.04), (0.74, 0.22), (0.86, 0.5), (0.84, 0.82
 _AVO = polar_table(_mirror(_AVO_OUTLINE), (0.0, 0.85))
 
 
+@model("dumpling", "squishy", 1.9)
+def m_dumpling():
+    # Plump gyoza: soft crescent body with a tiny top ridge of pleats.
+    body = Piece("Body", "body", "FFE6B8")
+    v = body.sphere((0, 0.05, 0.55), (1.05, 0.78, 0.62), seg=20, rings=12)
+    for vv in v:
+        # Pull the back into a dumpling fold and flatten the belly a little.
+        t = max(0.0, -vv.co.y)
+        vv.co.y -= 0.12 * t
+        vv.co.z += 0.08 * max(0.0, vv.co.y + 0.2)
+    flatten_bottom(v, 0.12, 0.1)
+    ridge = Piece("Detail", "pleat", CREAM)
+    for x in (-0.28, 0.0, 0.28):
+        ridge.sphere((x, -0.42, 1.05), (0.16, 0.12, 0.1), seg=8, rings=5)
+    return [body, ridge], {"eye_z": 0.68, "face_w": 1.35}
+
+
+@model("hamster", "squishy", 1.9)
+def m_hamster():
+    body = Piece("Body", "body", "E8B892")
+    v = body.sphere((0, 0, 0.7), (0.92, 0.86, 0.78), seg=18, rings=11)
+    for sx in (-1, 1):
+        v += body.sphere((sx * 0.62, -0.28, 0.55), (0.38, 0.32, 0.34), seg=10, rings=6)  # cheeks
+        v += body.sphere((sx * 0.48, 0.05, 1.28), (0.22, 0.16, 0.2), seg=8, rings=5)  # ears
+    flatten_bottom(v, 0.12)
+    inner = Piece("Detail", "innerear", EARPINK)
+    bv = body.bvh()
+    for sx in (-1, 1):
+        loc, nor = hit_front(bv, sx * 0.48, 1.3)
+        on_surface(inner, loc, nor, (0.1, 0.05, 0.1), lift=0.0)
+    return [body, inner], {"eye_z": 0.88, "face_w": 1.2}
+
+
+@model("axolotl", "squishy", 1.9)
+def m_axolotl():
+    body = Piece("Body", "body", "FFB0C8")
+    v = body.sphere((0, 0.05, 0.62), (0.95, 0.82, 0.7), seg=18, rings=11)
+    v += body.sphere((0, -0.55, 0.55), (0.5, 0.42, 0.42), seg=12, rings=7)  # snout
+    v += body.sphere((0, 0.7, 0.35), (0.32, 0.45, 0.28), seg=10, rings=6)  # little tail
+    flatten_bottom(v, 0.1)
+    gills = Piece("Detail", "gills", "FF8FB0")
+    for sx in (-1, 1):
+        for i, (dz, dy) in enumerate(((0.95, 0.05), (0.7, 0.12), (0.48, 0.05))):
+            gills.sphere((sx * (0.85 + i * 0.02), dy, dz), (0.1, 0.08, 0.28), seg=8, rings=5)
+    return [body, gills], {"eye_z": 0.78, "face_w": 1.15, "mouth": "o"}
+
+
+@model("cheese", "squishy", 1.9)
+def m_cheese():
+    body = Piece("Body", "body", "FFE48A")
+    # Soft wedge: rounded block tapered toward one edge.
+    body.box((0, 0, 0.55), (1.7, 1.2, 1.1), bevel=0.18, seg=2)
+    v = list(body.bm.verts)
+    for vv in v:
+        t = (vv.co.y + 0.6) / 1.2
+        vv.co.x *= 1.0 - 0.45 * max(0.0, min(1.0, t))
+    flatten_bottom(v, 0.08, 0.08)
+    holes = Piece("Detail", "holes", "E0C35A")
+    bv = body.bvh()
+    for (x, z, r) in ((-0.35, 0.85, 0.16), (0.4, 0.55, 0.13), (0.1, 0.95, 0.1)):
+        loc, nor = hit_front(bv, x, z)
+        if loc is not None:
+            on_surface(holes, loc, nor, (r, r * 0.45, r), lift=-0.01, seg=8, rings=4)
+    return [body, holes], {"eye_z": 0.72, "face_w": 1.2}
+
+
+@model("capybara", "squishy", 1.9)
+def m_capybara():
+    body = Piece("Body", "body", "C9956A")
+    v = body.sphere((0, 0.1, 0.58), (1.05, 0.7, 0.62), seg=18, rings=11)
+    v += body.sphere((0, -0.55, 0.72), (0.62, 0.55, 0.52), seg=14, rings=8)  # head
+    v += body.sphere((0, -0.95, 0.48), (0.32, 0.28, 0.22), seg=10, rings=6)  # snout
+    for sx in (-1, 1):
+        v += body.sphere((sx * 0.38, -0.5, 1.05), (0.16, 0.1, 0.14), seg=8, rings=5)
+    flatten_bottom(v, 0.1)
+    return [body], {"eye_z": 0.82, "face_w": 1.05}
+
+
 @model("avocado", "squishy", 1.9)
 def m_avocado():
     flesh = Piece("Body", "flesh", "B9E36C")
@@ -1235,6 +1337,7 @@ def build_all(collection_name="SquishyDream_Models"):
             res, meta = res
         pieces = [p for p in res if len(p.bm.verts) > 0]
         if kind == "squishy":
+            pieces = bake_face(pieces, meta)
             sc, off = normalise(pieces, extent)
             MAPS[name] = surface_maps(pieces, meta, sc, off)
         root = bpy.data.objects.new(name, None)
@@ -1294,7 +1397,13 @@ def run(out_dir):
     lines.append("TOTAL triangles: %d" % total)
     print("\n".join(lines))
     export(out_dir)
-    write_maps_lua(MAPS, os.path.join(out_dir, "SquishyMaps.luau"))
+    maps_path = os.path.join(out_dir, "SquishyMaps.luau")
+    write_maps_lua(MAPS, maps_path)
+    # Keep the Rojo shared maps in sync when regenerating from repo root.
+    shared = os.path.normpath(os.path.join(out_dir, "..", "SquishyDream", "src", "shared", "SquishyMaps.luau"))
+    if os.path.isdir(os.path.dirname(shared)):
+        import shutil
+        shutil.copyfile(maps_path, shared)
     try:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "SquishyDream_Models.blend"), copy=True)
     except Exception as e:

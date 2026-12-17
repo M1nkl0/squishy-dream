@@ -67,7 +67,9 @@ check("starter lacks bunny", not starter["Molds:bunny"])
 check("starter lacks premium sakura", not starter["Molds:sakura"])
 check("starter has spoon", starter["Tools:spoon"])
 check("starter has cloth", starter["Tools:cloth"])
-check("starter has none face", starter["Faces:none"])
+check("starter has dumpling mold", starter["Molds:dumpling"])
+check("starter lacks gooball", not starter["Molds:gooball"])
+check("starter has none face (legacy)", starter["Faces:none"])
 check("starter has kraft wrap", starter["Wraps:kraft"])
 check("colours always owned", Catalog.isOwned(starter, "Colors", "lilac"))
 check("ribbons always owned", Catalog.isOwned(starter, "Ribbons", "gold"))
@@ -97,27 +99,23 @@ for i = 1, 800 do
 		check("wish not none " .. i, w.id ~= "none")
 		wishTotals[w.field] = (wishTotals[w.field] or 0) + 1
 	end
-	if o.face then
-		local m = o.mold and Catalog.get("Molds", o.mold)
-		check("face wish only with faceless mold " .. i, m ~= nil and m.faceless == true)
-	end
+	check("no face wishes " .. i, o.face == nil)
+	check("no topper wishes " .. i, o.topper == nil)
 	check("payment int " .. i, o.payment == math.floor(o.payment) and o.payment >= Config.ORDER_BASE_PAY)
 	check("payment deterministic " .. i, o.payment == Rules.computePayment(o, 1))
 end
-for _, f in { "mold", "color", "coating", "scent", "topper", "wrap", "face", "base", "texture" } do
+for _, f in { "mold", "color", "coating", "scent", "wrap", "base", "texture" } do
 	check("variety: some orders wish for " .. f, (wishTotals[f] or 0) > 10)
 end
+check("no orders wish for face", (wishTotals.face or 0) == 0)
+check("no orders wish for topper", (wishTotals.topper or 0) == 0)
 
 -- featured (newly unlocked) items show up in the order
 local owned2 = table.clone(starter)
-owned2["Molds:star"] = true
-local fo = Rules.generate(RandomShim.new(7), owned2, 1, 1, { cat = "Molds", id = "star" })
-check("featured mold wished", fo.mold == "star")
-check("featured flag", fo.featured and fo.featured.id == "star")
-owned2["Faces:kitty"] = true
-local ff = Rules.generate(RandomShim.new(9), owned2, 1, 2, { cat = "Faces", id = "kitty" })
-check("featured face wished", ff.face == "kitty")
-check("featured face gets faceless mold", ff.mold ~= nil and Catalog.get("Molds", ff.mold).faceless == true)
+owned2["Molds:hamster"] = true
+local fo = Rules.generate(RandomShim.new(7), owned2, 1, 1, { cat = "Molds", id = "hamster" })
+check("featured mold wished", fo.mold == "hamster")
+check("featured flag", fo.featured and fo.featured.id == "hamster")
 owned2["Wraps:polka"] = true
 local fw = Rules.generate(RandomShim.new(3), owned2, 1, 3, { cat = "Wraps", id = "polka" })
 check("featured wrap wished", fw.wrap == "polka")
@@ -151,8 +149,8 @@ check("payout floor", Rules.payout(100, 10) == math.floor(100 * Config.MIN_PAY_F
 
 -- stage order --------------------------------------------------------------------
 check("next of Base is Mix", Rules.nextStage("Base") == "Mix")
-check("next of Coat is Decorate", Rules.nextStage("Coat") == "Decorate")
-check("next of Decorate is Finished", Rules.nextStage("Decorate") == "Finished")
+check("next of Coat is Finished", Rules.nextStage("Coat") == "Finished")
+check("Decorate stage removed", Rules.stageIndex("Decorate") == nil)
 check("unknown -> Finished", Rules.nextStage("???") == "Finished")
 
 -- validation: free choice, ownership enforced ------------------------------------
@@ -177,15 +175,13 @@ check("unowned mold rejected", not Rules.validateStage("Mold", { mold = "bunny" 
 check("premium mold rejected without pass", not Rules.validateStage("Mold", { mold = "sakura" }, starter, {}))
 check("any owned coating ok", Rules.validateStage("Coat", { coating = "matteveil" }, starter, {}))
 check("unowned coating rejected", not Rules.validateStage("Coat", { coating = "glitter" }, starter, {}))
-local okD, _, cleanD = Rules.validateStage("Decorate", { face = "happy", topper = "bow" }, starter, { mold = "mochi" })
-check("face on faceless mold ok", okD and cleanD.face == "happy")
-local okD2, _, cleanD2 = Rules.validateStage("Decorate", { face = "happy", topper = "bow" }, starter, { mold = "bear" })
-check("every mold takes a face now (bear)", okD2 and cleanD2.face == "happy")
+check("Decorate stage rejected", not Rules.validateStage("Decorate", { face = "happy", topper = "bow" }, starter, { mold = "mochi" }))
 for _, m in Catalog.Molds do
-	check("mold is faceless: " .. m.id, m.faceless == true)
+	check("mold has baked face: " .. m.id, m.faceless == false)
 	check("mold has a library model: " .. m.id, type(m.lib) == "string")
 end
-check("unowned topper rejected", not Rules.validateStage("Decorate", { face = "none", topper = "cherry" }, starter, { mold = "mochi" }))
+check("viral molds visible", Catalog.get("Molds", "dumpling").hidden ~= true and Catalog.get("Molds", "capybara").hidden ~= true)
+check("coatings stay soft plastic", Catalog.get("Coatings", "crystal").shell.material == "SmoothPlastic")
 check("unknown stage rejected", not Rules.validateStage("Ship", {}, starter, {}))
 local okP, _, pack = Rules.validatePacking({ wrap = "pinkbox", ribbon = "mint" }, starter)
 check("owned wrap ok", okP and pack.wrap == "pinkbox" and pack.ribbon == "mint")
@@ -300,6 +296,12 @@ local spec = Progress.sanitizeSpec({
 	color = { kind = "palette", id = "sakura" },
 })
 check("shelf spec kept", spec ~= nil and spec.mold == "bear")
+local specBare = Progress.sanitizeSpec({
+	mold = "dumpling", base = "silicone", texture = "smooth", scent = "vanilla",
+	coating = "gloss",
+	color = { kind = "palette", id = "sakura" },
+})
+check("shelf spec without face/topper defaults none", specBare ~= nil and specBare.face == "none" and specBare.topper == "none")
 check("junk shelf spec dropped", Progress.sanitizeSpec({ mold = "nope" }) == nil)
 
 local board = Mini.makeBoard(RandomShim.new(3))
@@ -322,7 +324,8 @@ end
 check("sudoku gives 15 numbers", givens == 15)
 
 local first = Rules.generate(RandomShim.new(1), starter, 1, 1, nil, true)
-check("first order is Hana's bear", first.npc == "Hana" and first.mold == "bear" and first.color == "sakura" and first.face == "happy")
+check("first order is Hana's bear", first.npc == "Hana" and first.mold == "bear" and first.color == "sakura" and first.coating == "gloss")
+check("first order has no face wish", first.face == nil)
 
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then

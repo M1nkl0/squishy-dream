@@ -48,7 +48,7 @@ local TAB_LIST: { { any } } = {
 	{ "Molds", "Molds", 84 },
 	{ "Materials", "Materials", 110 },
 	{ "Coatings", "Coatings", 104 },
-	{ "Decor", "Decor & Wraps", 140 },
+	{ "Decor", "Wraps", 100 },
 	{ "Premium", "💎 Premium", 110 },
 }
 
@@ -67,8 +67,6 @@ local CATEGORY_HINT: { [string]: string } = {
 	Molds = "New squishy shape",
 	Coatings = "New finish for your squishies",
 	Scents = "New scent drop",
-	Faces = "New face (for faceless molds)",
-	Toppers = "New topper decoration",
 	Wraps = "New gift wrapping",
 	Textures = "New surface texture",
 }
@@ -291,9 +289,7 @@ render = function()
 	elseif tab == "Coatings" then
 		categoryBlock("Coatings", "Coatings", 1)
 	elseif tab == "Decor" then
-		categoryBlock("Faces", "Faces", 1)
-		categoryBlock("Toppers", "Toppers", 3)
-		categoryBlock("Gift wrapping", "Wraps", 5)
+		categoryBlock("Gift wrapping", "Wraps", 1)
 	elseif tab == "Premium" then
 		premiumBlock()
 	end
