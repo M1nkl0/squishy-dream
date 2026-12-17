@@ -22,11 +22,11 @@ banana         squishy  parts=5 tris=852
 chocolate      squishy  parts=6 tris=2290
 toast          squishy  parts=5 tris=1894
 peach          squishy  parts=6 tris=1030
-dumpling       squishy  parts=5 tris=1118
-hamster        squishy  parts=5 tris=1302
-axolotl        squishy  parts=5 tris=1468
-cheese         squishy  parts=5 tris=738
-capybara       squishy  parts=4 tris=1270
+dumpling       squishy  parts=4 tris=2206
+hamster        squishy  parts=7 tris=2454
+axolotl        squishy  parts=5 tris=3342
+cheese         squishy  parts=6 tris=2694
+capybara       squishy  parts=6 tris=1966
 avocado        squishy  parts=6 tris=2090
 beaker         tool     parts=2 tris=420
 bowl           tool     parts=2 tris=624
@@ -44,4 +44,4 @@ handpress      tool     parts=4 tris=736
 springpress    tool     parts=8 tris=1504
 teacup         tool     parts=3 tris=612
 cafeset        tool     parts=5 tris=814
-TOTAL triangles: 48780
+TOTAL triangles: 55546

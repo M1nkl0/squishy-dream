@@ -853,80 +853,168 @@ _AVO = polar_table(_mirror(_AVO_OUTLINE), (0.0, 0.85))
 
 @model("dumpling", "squishy", 1.9)
 def m_dumpling():
-    # Plump gyoza: soft crescent body with a tiny top ridge of pleats.
-    body = Piece("Body", "body", "FFE6B8")
-    v = body.sphere((0, 0.05, 0.55), (1.05, 0.78, 0.62), seg=20, rings=12)
+    # Real steamed baozi: squat dough bun + clear radial pinch ridges + gather knot.
+    body = Piece("Body", "body", "FFF2DC")
+    v = body.sphere((0, 0, 0.48), (1.05, 1.0, 0.55), seg=28, rings=16)
+    n_pleats = 12
     for vv in v:
-        # Pull the back into a dumpling fold and flatten the belly a little.
-        t = max(0.0, -vv.co.y)
-        vv.co.y -= 0.12 * t
-        vv.co.z += 0.08 * max(0.0, vv.co.y + 0.2)
+        x, y, z = vv.co.x, vv.co.y, vv.co.z
+        r = math.hypot(x, y)
+        a = math.atan2(y, x)
+        if z > 0.4 and r > 0.05:
+            fold = abs(math.sin(n_pleats * 0.5 * a))
+            h = max(0.0, min(1.0, (z - 0.4) / 0.55))
+            groove = 0.12 * fold * h * min(1.0, r / 0.4)
+            if r > 1e-4:
+                vv.co.x -= (x / r) * groove
+                vv.co.y -= (y / r) * groove
+            gather = 0.25 * h * h
+            if r > 1e-4:
+                vv.co.x *= 1.0 - gather * 0.45
+                vv.co.y *= 1.0 - gather * 0.45
+            vv.co.z += gather * 0.14
+        if y < 0:
+            vv.co.y *= 0.9
+    # Raised dough ridges between pinches (readable bao pleats from any angle).
+    for i in range(n_pleats):
+        a = TAU * (i + 0.5) / n_pleats
+        pts, rads = [], []
+        for t in (0.0, 0.35, 0.7, 1.0):
+            rr = 0.62 * (1.0 - 0.62 * t)
+            pts.append((math.sin(a) * rr, -math.cos(a) * rr * 0.92, 0.52 + 0.58 * t))
+            rads.append(0.075 - 0.03 * t)
+        v += body.tube(pts, rads, sides=7)
+    v += body.sphere((0, 0, 1.14), (0.22, 0.22, 0.15), seg=12, rings=7)
+    v += body.sphere((0.05, -0.04, 1.25), (0.11, 0.11, 0.09), seg=8, rings=5)
     flatten_bottom(v, 0.12, 0.1)
-    ridge = Piece("Detail", "pleat", CREAM)
-    for x in (-0.28, 0.0, 0.28):
-        ridge.sphere((x, -0.42, 1.05), (0.16, 0.12, 0.1), seg=8, rings=5)
-    return [body, ridge], {"eye_z": 0.68, "face_w": 1.35}
+    return [body], {"eye_z": 0.52, "face_w": 1.35}
 
 
 @model("hamster", "squishy", 1.9)
 def m_hamster():
-    body = Piece("Body", "body", "E8B892")
-    v = body.sphere((0, 0, 0.7), (0.92, 0.86, 0.78), seg=18, rings=11)
+    # Chonky Cheeks hamster: round golden body, enormous stuffed cheeks, tiny ears/paws.
+    body = Piece("Body", "body", "E8B07A")
+    v = body.sphere((0, 0.12, 0.7), (0.7, 0.68, 0.66), seg=22, rings=13)
+    v += body.sphere((0, 0.55, 0.55), (0.55, 0.48, 0.5), seg=14, rings=9)  # rump
     for sx in (-1, 1):
-        v += body.sphere((sx * 0.62, -0.28, 0.55), (0.38, 0.32, 0.34), seg=10, rings=6)  # cheeks
-        v += body.sphere((sx * 0.48, 0.05, 1.28), (0.22, 0.16, 0.2), seg=8, rings=5)  # ears
-    flatten_bottom(v, 0.12)
-    inner = Piece("Detail", "innerear", EARPINK)
+        # Overstuffed forward cheeks — the hamster silhouette.
+        v += body.sphere((sx * 0.7, -0.5, 0.55), (0.54, 0.5, 0.5), seg=16, rings=10)
+        # Tiny round ears on the head crown.
+        v += body.sphere((sx * 0.3, 0.02, 1.26), (0.18, 0.12, 0.18), seg=10, rings=6)
+        # Stubby front paws.
+        v += body.sphere((sx * 0.4, -0.52, 0.18), (0.16, 0.2, 0.12), seg=8, rings=5)
+    flatten_bottom(v, 0.1)
+    tummy = Piece("Detail", "tummy", "F8E6C8")
     bv = body.bvh()
+    loc, nor = hit_front(bv, 0, 0.4)
+    on_surface(tummy, loc, nor, (0.36, 0.1, 0.4), lift=0.0, seg=12, rings=6)
+    inner = Piece("Detail", "innerear", EARPINK)
     for sx in (-1, 1):
-        loc, nor = hit_front(bv, sx * 0.48, 1.3)
-        on_surface(inner, loc, nor, (0.1, 0.05, 0.1), lift=0.0)
-    return [body, inner], {"eye_z": 0.88, "face_w": 1.2}
+        loc, nor = hit_front(bv, sx * 0.3, 1.28)
+        on_surface(inner, loc, nor, (0.08, 0.035, 0.08), lift=0.0)
+    # Tiny snout tip so the face reads as a hamster, not a blob.
+    nose = Piece("Detail", "nose", DARK)
+    loc, nor = hit_front(bv, 0, 0.52)
+    on_surface(nose, loc, nor, (0.07, 0.05, 0.06), lift=0.02, seg=8, rings=5)
+    return [body, tummy, inner, nose], {"eye_z": 0.88, "face_w": 0.9}
 
 
 @model("axolotl", "squishy", 1.9)
 def m_axolotl():
+    # Relaxolotl-style: soft pink chibi body + big frilly external gills (the axolotl read).
     body = Piece("Body", "body", "FFB0C8")
-    v = body.sphere((0, 0.05, 0.62), (0.95, 0.82, 0.7), seg=18, rings=11)
-    v += body.sphere((0, -0.55, 0.55), (0.5, 0.42, 0.42), seg=12, rings=7)  # snout
-    v += body.sphere((0, 0.7, 0.35), (0.32, 0.45, 0.28), seg=10, rings=6)  # little tail
-    flatten_bottom(v, 0.1)
-    gills = Piece("Detail", "gills", "FF8FB0")
+    v = body.sphere((0, 0.08, 0.62), (0.72, 0.82, 0.58), seg=22, rings=13)  # elongated body
+    v += body.sphere((0, -0.58, 0.7), (0.62, 0.48, 0.52), seg=16, rings=10)  # broad head
+    v += body.sphere((0, 0.9, 0.4), (0.3, 0.52, 0.26), seg=12, rings=7)  # stubby tail
     for sx in (-1, 1):
-        for i, (dz, dy) in enumerate(((0.95, 0.05), (0.7, 0.12), (0.48, 0.05))):
-            gills.sphere((sx * (0.85 + i * 0.02), dy, dz), (0.1, 0.08, 0.28), seg=8, rings=5)
-    return [body, gills], {"eye_z": 0.78, "face_w": 1.15, "mouth": "o"}
+        v += body.sphere((sx * 0.42, -0.28, 0.15), (0.22, 0.26, 0.13), seg=8, rings=5)
+        v += body.sphere((sx * 0.36, 0.38, 0.15), (0.2, 0.24, 0.12), seg=8, rings=5)
+    flatten_bottom(v, 0.08)
+    # External gills: 3 branching stalks + frill tips per side.
+    gills = Piece("Detail", "gills", "FF5A8C")
+    for sx in (-1, 1):
+        gills.sphere((sx * 0.7, -0.22, 0.95), (0.2, 0.16, 0.2), seg=10, rings=6)
+        stalks = [
+            [(sx * 0.78, -0.18, 1.05), (sx * 0.98, -0.05, 1.38), (sx * 1.08, 0.02, 1.58)],
+            [(sx * 0.85, -0.12, 0.95), (sx * 1.15, 0.05, 1.05), (sx * 1.32, 0.12, 1.12)],
+            [(sx * 0.8, -0.12, 0.8), (sx * 1.0, 0.0, 0.68), (sx * 1.12, 0.06, 0.55)],
+        ]
+        for pts in stalks:
+            gills.tube(pts, [0.12, 0.1, 0.08], sides=8)
+            tip = pts[-1]
+            for (dx, dy, dz) in ((0.09, 0.02, 0.08), (0.06, -0.05, 0.04), (0.11, 0.0, -0.03)):
+                gills.sphere((tip[0] + sx * dx, tip[1] + dy, tip[2] + dz), (0.09, 0.09, 0.1), seg=8, rings=5)
+    return [body, gills], {"eye_z": 0.82, "face_w": 1.15, "mouth": "smile"}
+
+
+def _circle_on_surface(center, normal, radius, n=16):
+    nrm = Vector(normal).normalized()
+    ref = Vector((0, 0, 1)) if abs(nrm.z) < 0.9 else Vector((1, 0, 0))
+    t1 = nrm.cross(ref).normalized()
+    t2 = nrm.cross(t1).normalized()
+    return [center + (t1 * math.cos(TAU * i / n) + t2 * math.sin(TAU * i / n)) * radius for i in range(n)]
 
 
 @model("cheese", "squishy", 1.9)
 def m_cheese():
-    body = Piece("Body", "body", "FFE48A")
-    # Soft wedge: rounded block tapered toward one edge.
-    body.box((0, 0, 0.55), (1.7, 1.2, 1.1), bevel=0.18, seg=2)
+    # Swiss cheese wedge: bright yellow triangle + rimmed dark hole punches.
+    body = Piece("Body", "body", "FFB84A")
+    body.box((0, 0, 0.55), (1.65, 1.75, 1.12), bevel=0.12, seg=2)
     v = list(body.bm.verts)
     for vv in v:
-        t = (vv.co.y + 0.6) / 1.2
-        vv.co.x *= 1.0 - 0.45 * max(0.0, min(1.0, t))
-    flatten_bottom(v, 0.08, 0.08)
-    holes = Piece("Detail", "holes", "E0C35A")
+        t = (vv.co.y + 0.88) / 1.75
+        t = max(0.0, min(1.0, t))
+        vv.co.x *= 1.0 - 0.88 * t
+        if vv.co.z > 0.55:
+            vv.co.z -= 0.24 * t * (vv.co.z - 0.38)
+    flatten_bottom(v, 0.06, 0.08)
+    # Each hole = dark flat floor + raised rim (cartoon Swiss holes; no solid-mesh burying).
+    rim = Piece("Detail", "holerim", "D88818")
+    holes = Piece("Detail", "holes", "4A2400")
     bv = body.bvh()
-    for (x, z, r) in ((-0.35, 0.85, 0.16), (0.4, 0.55, 0.13), (0.1, 0.95, 0.1)):
+    front_holes = [(-0.5, 0.95, 0.26), (0.52, 0.4, 0.22), (0.45, 0.98, 0.16), (-0.4, 0.3, 0.15)]
+    for (x, z, r) in front_holes:
         loc, nor = hit_front(bv, x, z)
-        if loc is not None:
-            on_surface(holes, loc, nor, (r, r * 0.45, r), lift=-0.01, seg=8, rings=4)
-    return [body, holes], {"eye_z": 0.72, "face_w": 1.2}
+        if loc is None:
+            continue
+        on_surface(holes, loc, nor, (r * 0.82, r * 0.045, r * 0.82), lift=0.012, seg=14, rings=4)
+        rim.loop_tube(_circle_on_surface(loc + Vector(nor) * 0.04, nor, r * 0.95, 18), r * 0.08, sides=6)
+    top_holes = [(-0.35, -0.42, 0.22), (0.3, 0.12, 0.18), (0.0, 0.45, 0.15)]
+    for (x, y, r) in top_holes:
+        loc, nor = hit_top(bv, x, y)
+        if loc is None:
+            continue
+        on_surface(holes, loc, nor, (r * 0.82, r * 0.045, r * 0.82), lift=0.012, seg=14, rings=4)
+        rim.loop_tube(_circle_on_surface(loc + Vector(nor) * 0.04, nor, r * 0.95, 18), r * 0.08, sides=6)
+    return [body, rim, holes], {"eye_z": 0.64, "face_w": 1.0}
 
 
 @model("capybara", "squishy", 1.9)
 def m_capybara():
-    body = Piece("Body", "body", "C9956A")
-    v = body.sphere((0, 0.1, 0.58), (1.05, 0.7, 0.62), seg=18, rings=11)
-    v += body.sphere((0, -0.55, 0.72), (0.62, 0.55, 0.52), seg=14, rings=8)  # head
-    v += body.sphere((0, -0.95, 0.48), (0.32, 0.28, 0.22), seg=10, rings=6)  # snout
+    # Viral loaf capybara: long bread-loaf body, blocky forward snout, tiny ears.
+    body = Piece("Body", "body", "C48A52")
+    v = body.sphere((0, 0.22, 0.48), (0.66, 1.22, 0.48), seg=22, rings=13)
+    for vv in v:
+        # Flatten into a bread-loaf silhouette (flat top, wide sides).
+        h = max(0.0, min(1.0, vv.co.z / 0.95))
+        vv.co.z *= 0.86 + 0.06 * (1.0 - abs(vv.co.y) / 1.4)
+        vv.co.x *= 1.14 - 0.1 * h
+        if abs(vv.co.y) > 0.95:
+            vv.co.y *= 0.9
+    v += body.sphere((0, -0.98, 0.6), (0.55, 0.42, 0.45), seg=16, rings=10)  # head
     for sx in (-1, 1):
-        v += body.sphere((sx * 0.38, -0.5, 1.05), (0.16, 0.1, 0.14), seg=8, rings=5)
-    flatten_bottom(v, 0.1)
-    return [body], {"eye_z": 0.82, "face_w": 1.05}
+        v += body.sphere((sx * 0.28, -0.88, 0.98), (0.13, 0.1, 0.13), seg=8, rings=5)  # tiny ears
+        v += body.sphere((sx * 0.4, 0.68, 0.14), (0.2, 0.22, 0.14), seg=8, rings=5)
+        v += body.sphere((sx * 0.38, -0.42, 0.14), (0.18, 0.2, 0.13), seg=8, rings=5)
+    flatten_bottom(v, 0.06)
+    # Blocky dark snout — the main capybara silhouette cue.
+    snout = Piece("Detail", "snout", "5C3318")
+    snout.box((0, -1.35, 0.48), (0.6, 0.4, 0.42), bevel=0.08, seg=2)
+    snout.sphere((0, -1.45, 0.45), (0.28, 0.22, 0.22), seg=10, rings=6)
+    nose = Piece("Detail", "nose", DARK)
+    for sx in (-1, 1):
+        nose.sphere((sx * 0.1, -1.55, 0.5), (0.05, 0.04, 0.04), seg=6, rings=4)
+    return [body, snout, nose], {"eye_z": 0.78, "face_w": 0.9}
 
 
 @model("avocado", "squishy", 1.9)

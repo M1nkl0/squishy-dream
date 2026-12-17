@@ -149,74 +149,101 @@ SHAPES.mochi = function()
 end
 
 SHAPES.dumpling = function()
-	-- Plump gyoza: soft crescent body + tiny top pleat bumps, baked smile.
+	-- Steamed baozi: squat bun + radial pinch ridges + gather knot.
 	local d: { PartDef } = {
-		{ shape = "Ball", size = { 1.85, 1.05, 1.35 }, pos = { 0, 0.52, 0.05 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 1.35, 0.7, 0.95 }, pos = { 0, 0.78, -0.18 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.35, 0.22, 0.28 }, pos = { -0.28, 1.05, -0.35 }, slot = "cream", role = "Detail" },
-		{ shape = "Ball", size = { 0.35, 0.22, 0.28 }, pos = { 0.28, 1.05, -0.35 }, slot = "cream", role = "Detail" },
-		{ shape = "Ball", size = { 0.32, 0.2, 0.26 }, pos = { 0, 1.1, -0.38 }, slot = "cream", role = "Detail" },
+		{ shape = "Ball", size = { 1.9, 1.05, 1.8 }, pos = { 0, 0.5, 0 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.45, 0.32, 0.45 }, pos = { 0, 1.18, 0 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.22, 0.18, 0.22 }, pos = { 0.05, 1.28, -0.04 }, slot = "body", role = "Body" },
 	}
-	face(d, 0, 0.52, 0.05, 1.85, 1.05, 1.35, 0.62, 0.32, { eyeSize = 0.14 })
+	for k = 0, 11 do
+		local a = math.rad(15 + 30 * k)
+		table.insert(d, {
+			shape = "Ball",
+			size = { 0.18, 0.42, 0.18 },
+			pos = { math.cos(a) * 0.48, 0.92, math.sin(a) * 0.48 },
+			slot = "body",
+			role = "Body",
+		})
+	end
+	face(d, 0, 0.5, 0, 1.9, 1.05, 1.8, 0.55, 0.3, { eyeSize = 0.13 })
 	return d
 end
 
 SHAPES.hamster = function()
+	-- Chonky Cheeks: round body, huge stuffed cheeks, tiny ears/paws, snout tip.
 	local d: { PartDef } = {
-		{ shape = "Ball", size = { 1.55, 1.35, 1.4 }, pos = { 0, 0.68, 0 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.7, 0.65, 0.55 }, pos = { -0.62, 0.55, -0.35 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.7, 0.65, 0.55 }, pos = { 0.62, 0.55, -0.35 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.42, 0.42, 0.28 }, pos = { -0.48, 1.28, 0.05 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.42, 0.42, 0.28 }, pos = { 0.48, 1.28, 0.05 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.22, 0.16, 0.18 }, pos = { -0.48, 1.3, -0.08 }, slot = "blush", role = "Detail" },
-		{ shape = "Ball", size = { 0.22, 0.16, 0.18 }, pos = { 0.48, 1.3, -0.08 }, slot = "blush", role = "Detail" },
+		{ shape = "Ball", size = { 1.3, 1.25, 1.25 }, pos = { 0, 0.7, 0.12 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 1.0, 0.95, 0.9 }, pos = { 0, 0.55, 0.55 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.95, 0.9, 0.9 }, pos = { -0.75, 0.55, -0.5 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.95, 0.9, 0.9 }, pos = { 0.75, 0.55, -0.5 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.34, 0.34, 0.24 }, pos = { -0.32, 1.26, 0.02 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.34, 0.34, 0.24 }, pos = { 0.32, 1.26, 0.02 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.3, 0.24, 0.35 }, pos = { -0.42, 0.18, -0.52 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.3, 0.24, 0.35 }, pos = { 0.42, 0.18, -0.52 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.65, 0.5, 0.12 }, pos = { 0, 0.42, -0.72 }, slot = "cream", role = "Detail" },
+		{ shape = "Ball", size = { 0.16, 0.12, 0.08 }, pos = { -0.32, 1.28, -0.06 }, slot = "blush", role = "Detail" },
+		{ shape = "Ball", size = { 0.16, 0.12, 0.08 }, pos = { 0.32, 1.28, -0.06 }, slot = "blush", role = "Detail" },
+		{ shape = "Ball", size = { 0.14, 0.12, 0.1 }, pos = { 0, 0.52, -0.95 }, slot = "dark", role = "Detail" },
 	}
-	face(d, 0, 0.68, 0, 1.55, 1.35, 1.4, 0.82, 0.28, { eyeSize = 0.13 })
+	face(d, 0, 0.7, -0.2, 1.15, 1.1, 1.15, 0.9, 0.22, { eyeSize = 0.12 })
 	return d
 end
 
 SHAPES.axolotl = function()
+	-- Soft pink body + broad head + big frilly external gills + stubby feet/tail.
 	local d: { PartDef } = {
-		{ shape = "Ball", size = { 1.7, 1.15, 1.45 }, pos = { 0, 0.58, 0 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.95, 0.7, 0.85 }, pos = { 0, 0.55, -0.55 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.55, 0.95, 0.22 }, pos = { -0.85, 0.95, 0.05 }, rot = { 0, 0, 25 }, slot = "blush", role = "Detail" },
-		{ shape = "Ball", size = { 0.55, 0.95, 0.22 }, pos = { 0.85, 0.95, 0.05 }, rot = { 0, 0, -25 }, slot = "blush", role = "Detail" },
-		{ shape = "Ball", size = { 0.4, 0.7, 0.18 }, pos = { -0.78, 0.55, 0.1 }, rot = { 0, 0, 40 }, slot = "blush", role = "Detail" },
-		{ shape = "Ball", size = { 0.4, 0.7, 0.18 }, pos = { 0.78, 0.55, 0.1 }, rot = { 0, 0, -40 }, slot = "blush", role = "Detail" },
-		{ shape = "Ball", size = { 0.55, 0.35, 0.7 }, pos = { 0, 0.35, 0.7 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 1.35, 1.15, 1.55 }, pos = { 0, 0.62, 0.08 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 1.15, 0.95, 0.9 }, pos = { 0, 0.7, -0.58 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.55, 0.75, 0.45 }, pos = { 0, 0.38, 0.9 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.4, 0.26, 0.45 }, pos = { -0.42, 0.15, -0.28 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.4, 0.26, 0.45 }, pos = { 0.42, 0.15, -0.28 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.36, 0.24, 0.4 }, pos = { -0.36, 0.15, 0.38 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.36, 0.24, 0.4 }, pos = { 0.36, 0.15, 0.38 }, slot = "body", role = "Body" },
 	}
-	face(d, 0, 0.58, -0.2, 1.5, 1.0, 1.2, 0.7, 0.26, { eyeSize = 0.13, mouth = false })
-	-- tiny smile on snout
-	table.insert(d, {
-		shape = "Ball",
-		size = { 0.18, 0.08, 0.06 },
-		pos = _front(0, 0.55, -0.55, 0.95, 0.7, 0.85, 0, 0.48, 0.02),
-		slot = "dark",
-		role = "Detail",
-	})
+	for _, sx in { -1, 1 } do
+		table.insert(d, { shape = "Ball", size = { 0.36, 0.36, 0.32 }, pos = { sx * 0.72, 0.95, -0.2 }, slot = "blush", role = "Detail" })
+		table.insert(d, { shape = "Ball", size = { 0.2, 0.65, 0.2 }, pos = { sx * 1.0, 1.4, -0.05 }, slot = "blush", role = "Detail" })
+		table.insert(d, { shape = "Ball", size = { 0.22, 0.22, 0.55 }, pos = { sx * 1.25, 1.05, 0.1 }, slot = "blush", role = "Detail" })
+		table.insert(d, { shape = "Ball", size = { 0.2, 0.5, 0.2 }, pos = { sx * 1.05, 0.62, 0.05 }, slot = "blush", role = "Detail" })
+		table.insert(d, { shape = "Ball", size = { 0.16, 0.16, 0.16 }, pos = { sx * 1.15, 1.55, 0.0 }, slot = "blush", role = "Detail" })
+		table.insert(d, { shape = "Ball", size = { 0.16, 0.16, 0.16 }, pos = { sx * 1.4, 1.12, 0.12 }, slot = "blush", role = "Detail" })
+	end
+	face(d, 0, 0.7, -0.58, 1.15, 0.95, 0.9, 0.82, 0.24, { eyeSize = 0.13 })
 	return d
 end
 
 SHAPES.cheese = function()
+	-- Swiss wedge: bright yellow triangle + dark hole punches away from the face.
 	local d: { PartDef } = {
-		{ shape = "Block", size = { 1.7, 1.15, 1.35 }, pos = { 0, 0.58, 0 }, slot = "lemon", role = "Body" },
-		{ shape = "Ball", size = { 0.35, 0.35, 0.22 }, pos = { -0.35, 0.85, -0.55 }, slot = "wood", role = "Detail" },
-		{ shape = "Ball", size = { 0.28, 0.28, 0.18 }, pos = { 0.4, 0.45, -0.58 }, slot = "wood", role = "Detail" },
-		{ shape = "Ball", size = { 0.22, 0.22, 0.14 }, pos = { 0.15, 0.95, -0.5 }, slot = "wood", role = "Detail" },
+		{ shape = "Block", size = { 1.65, 1.12, 1.75 }, pos = { 0, 0.55, 0 }, slot = "lemon", role = "Body" },
+		{ shape = "Ball", size = { 0.48, 0.48, 0.16 }, pos = { -0.5, 0.95, -0.72 }, slot = "dark", role = "Detail" },
+		{ shape = "Ball", size = { 0.4, 0.4, 0.14 }, pos = { 0.52, 0.4, -0.72 }, slot = "dark", role = "Detail" },
+		{ shape = "Ball", size = { 0.3, 0.3, 0.12 }, pos = { 0.45, 0.98, -0.68 }, slot = "dark", role = "Detail" },
+		{ shape = "Ball", size = { 0.28, 0.28, 0.12 }, pos = { -0.4, 0.3, -0.7 }, slot = "dark", role = "Detail" },
+		{ shape = "Ball", size = { 0.4, 0.14, 0.4 }, pos = { -0.35, 1.02, -0.42 }, slot = "dark", role = "Detail" },
+		{ shape = "Ball", size = { 0.32, 0.12, 0.32 }, pos = { 0.3, 1.0, 0.12 }, slot = "dark", role = "Detail" },
 	}
-	face(d, 0, 0.58, 0, 1.7, 1.15, 1.35, 0.72, 0.34, { eyeSize = 0.14 })
+	face(d, 0, 0.55, 0, 1.4, 1.12, 1.4, 0.68, 0.28, { eyeSize = 0.13 })
 	return d
 end
 
 SHAPES.capybara = function()
+	-- Bread-loaf body, blocky dark snout, tiny ears, stubby legs.
 	local d: { PartDef } = {
-		{ shape = "Ball", size = { 1.85, 1.15, 1.25 }, pos = { 0, 0.58, 0.08 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 1.15, 0.85, 1.05 }, pos = { 0, 0.72, -0.55 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.35, 0.28, 0.22 }, pos = { -0.42, 1.15, -0.45 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.35, 0.28, 0.22 }, pos = { 0.42, 1.15, -0.45 }, slot = "body", role = "Body" },
-		{ shape = "Ball", size = { 0.55, 0.35, 0.45 }, pos = { 0, 0.42, -0.95 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 1.4, 0.9, 2.15 }, pos = { 0, 0.48, 0.22 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 1.0, 0.85, 0.85 }, pos = { 0, 0.6, -0.98 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.26, 0.24, 0.22 }, pos = { -0.3, 1.0, -0.88 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.26, 0.24, 0.22 }, pos = { 0.3, 1.0, -0.88 }, slot = "body", role = "Body" },
+		{ shape = "Block", size = { 0.72, 0.48, 0.5 }, pos = { 0, 0.48, -1.35 }, slot = "wood", role = "Detail" },
+		{ shape = "Ball", size = { 0.5, 0.4, 0.42 }, pos = { 0, 0.45, -1.45 }, slot = "wood", role = "Detail" },
+		{ shape = "Ball", size = { 0.1, 0.08, 0.08 }, pos = { -0.1, 0.5, -1.55 }, slot = "dark", role = "Detail" },
+		{ shape = "Ball", size = { 0.1, 0.08, 0.08 }, pos = { 0.1, 0.5, -1.55 }, slot = "dark", role = "Detail" },
+		{ shape = "Ball", size = { 0.38, 0.28, 0.38 }, pos = { -0.42, 0.14, 0.68 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.38, 0.28, 0.38 }, pos = { 0.42, 0.14, 0.68 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.34, 0.26, 0.34 }, pos = { -0.4, 0.14, -0.42 }, slot = "body", role = "Body" },
+		{ shape = "Ball", size = { 0.34, 0.26, 0.34 }, pos = { 0.4, 0.14, -0.42 }, slot = "body", role = "Body" },
 	}
-	face(d, 0, 0.72, -0.55, 1.15, 0.85, 1.05, 0.82, 0.24, { eyeSize = 0.12, blush = true })
+	face(d, 0, 0.6, -0.98, 1.0, 0.85, 0.85, 0.8, 0.22, { eyeSize = 0.12 })
 	return d
 end
 
